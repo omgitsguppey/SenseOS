@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useMemo } from 'react';
 import { Search } from 'lucide-react';
 import { AppIcon } from './AppIcon';
 import { Dock } from './Dock';
@@ -11,18 +11,25 @@ interface HomeScreenProps {
 }
 
 export function HomeScreen({ onLaunchApp }: HomeScreenProps) {
-  const gridApps = apps.filter(app => !dockApps.includes(app.id));
-  
+  // ⚡ Bolt Performance Optimization:
+  // Wrap static filtering and chunking in useMemo to prevent unnecessary CPU overhead
+  // and array allocations on every render, especially during high-frequency gesture animations.
+  const { pages, totalPages } = useMemo(() => {
+    const gridApps = apps.filter(app => !dockApps.includes(app.id));
+    const ITEMS_PER_PAGE = 24;
+    const computedPages = [];
+    for (let i = 0; i < gridApps.length; i += ITEMS_PER_PAGE) {
+      computedPages.push(gridApps.slice(i, i + ITEMS_PER_PAGE));
+    }
+    return {
+      pages: computedPages,
+      totalPages: Math.max(computedPages.length, 2) // Force at least 2 pages for UI
+    };
+  }, []);
+
   const [currentPage, setCurrentPage] = useState(0);
   const [isSwiping, setIsSwiping] = useState(false);
   const swipeTimeout = useRef<NodeJS.Timeout | null>(null);
-
-  const ITEMS_PER_PAGE = 24;
-  const pages = [];
-  for (let i = 0; i < gridApps.length; i += ITEMS_PER_PAGE) {
-    pages.push(gridApps.slice(i, i + ITEMS_PER_PAGE));
-  }
-  const totalPages = Math.max(pages.length, 2); // Force at least 2 pages for UI
 
   const handleDragStart = () => {
     setIsSwiping(true);
