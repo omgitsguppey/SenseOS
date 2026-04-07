@@ -632,6 +632,15 @@ async function startServer() {
         return res.status(400).json({ error: 'Missing required parameters' });
       }
 
+      try {
+        const decodedToken = await getAuth().verifyIdToken(idToken);
+        if (decodedToken.uid !== uid) {
+          return res.status(403).json({ error: 'Unauthorized: Invalid user context' });
+        }
+      } catch (authError) {
+        return res.status(401).json({ error: 'Unauthorized: Invalid or expired token' });
+      }
+
       const collection = type === 'privacy' ? 'privacy_consent' : 'preferences';
       const dbPath = dbId === '(default)' ? '(default)' : dbId;
       const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/${dbPath}/documents/users/${uid}/${collection}/current`;
@@ -678,6 +687,15 @@ async function startServer() {
       
       if (!idToken || !uid || !type || !updates || !projectId) {
         return res.status(400).json({ error: 'Missing required parameters' });
+      }
+
+      try {
+        const decodedToken = await getAuth().verifyIdToken(idToken);
+        if (decodedToken.uid !== uid) {
+          return res.status(403).json({ error: 'Unauthorized: Invalid user context' });
+        }
+      } catch (authError) {
+        return res.status(401).json({ error: 'Unauthorized: Invalid or expired token' });
       }
 
       const collection = type === 'privacy' ? 'privacy_consent' : 'preferences';
