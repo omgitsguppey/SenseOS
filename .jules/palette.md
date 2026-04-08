@@ -1,0 +1,3 @@
+## 2024-05-18 - Icon-only buttons missing ARIA labels in Photos app
+**Learning:** Several interactive elements within the Photos app (like clear search, upload media, grid zoom, options menu) rely entirely on icons (Lucide icons) for their visual representation, completely lacking text alternatives or `aria-label` attributes. This pattern renders these critical actions completely opaque to screen reader users, violating basic accessibility principles.
+**Action:** Always ensure that icon-only interactive elements (buttons, custom labels acting as buttons) explicitly define an `aria-label` attribute that clearly describes the action they perform to maintain parity for assistive technologies.
