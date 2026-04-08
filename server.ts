@@ -246,7 +246,7 @@ async function startServer() {
     try {
       const { path: storagePath, bucket, idToken, contentType, dataUrl, userId, projectId, analysis } = req.body;
       
-      if (!dataUrl || !dataUrl.includes(',')) {
+      if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.includes(',')) {
         return res.status(400).json({ error: 'Invalid dataUrl' });
       }
 
@@ -490,6 +490,10 @@ async function startServer() {
         return res.status(400).json({ error: 'Missing required parameters' });
       }
 
+      if (typeof projectId !== 'string' || !/^[a-z0-9-]+$/.test(projectId)) {
+        return res.status(400).json({ error: 'Invalid projectId format' });
+      }
+
       // Verify ID token natively
       const decodedToken = await getAuth().verifyIdToken(idToken);
 
@@ -535,6 +539,10 @@ async function startServer() {
       
       if (!idToken || !user || !projectId) {
         return res.status(400).json({ error: 'Missing required parameters' });
+      }
+
+      if (typeof projectId !== 'string' || !/^[a-z0-9-]+$/.test(projectId)) {
+        return res.status(400).json({ error: 'Invalid projectId format' });
       }
 
       const dbPath = dbId === '(default)' ? '(default)' : dbId;
@@ -632,6 +640,10 @@ async function startServer() {
         return res.status(400).json({ error: 'Missing required parameters' });
       }
 
+      if (typeof projectId !== 'string' || !/^[a-z0-9-]+$/.test(projectId)) {
+        return res.status(400).json({ error: 'Invalid projectId format' });
+      }
+
       const collection = type === 'privacy' ? 'privacy_consent' : 'preferences';
       const dbPath = dbId === '(default)' ? '(default)' : dbId;
       const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/${dbPath}/documents/users/${uid}/${collection}/current`;
@@ -678,6 +690,10 @@ async function startServer() {
       
       if (!idToken || !uid || !type || !updates || !projectId) {
         return res.status(400).json({ error: 'Missing required parameters' });
+      }
+
+      if (typeof projectId !== 'string' || !/^[a-z0-9-]+$/.test(projectId)) {
+        return res.status(400).json({ error: 'Invalid projectId format' });
       }
 
       const collection = type === 'privacy' ? 'privacy_consent' : 'preferences';
@@ -729,6 +745,10 @@ async function startServer() {
         return res.status(400).json({ error: 'Missing required parameters' });
       }
 
+      if (typeof projectId !== 'string' || !/^[a-z0-9-]+$/.test(projectId)) {
+        return res.status(400).json({ error: 'Invalid projectId format' });
+      }
+
       const dbPath = dbId === '(default)' ? '(default)' : dbId;
       const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/${dbPath}/documents:runQuery`;
       
@@ -775,6 +795,10 @@ async function startServer() {
       
       if (!events || !projectId || !Array.isArray(events) || events.length === 0) {
         return res.status(400).json({ error: 'Missing required parameters or empty events array' });
+      }
+
+      if (typeof projectId !== 'string' || !/^[a-z0-9-]+$/.test(projectId)) {
+        return res.status(400).json({ error: 'Invalid projectId format' });
       }
 
       const dbPath = dbId === '(default)' ? '(default)' : dbId;
@@ -859,6 +883,10 @@ async function startServer() {
         return res.status(400).json({ error: 'Missing required parameters' });
       }
 
+      if (typeof projectId !== 'string' || !/^[a-z0-9-]+$/.test(projectId)) {
+        return res.status(400).json({ error: 'Invalid projectId format' });
+      }
+
       const dbPath = dbId === '(default)' ? '(default)' : dbId;
       const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/${dbPath}/documents:runQuery`;
       
@@ -935,6 +963,10 @@ async function startServer() {
         return res.status(400).json({ error: 'Missing required parameters' });
       }
 
+      if (typeof projectId !== 'string' || !/^[a-z0-9-]+$/.test(projectId)) {
+        return res.status(400).json({ error: 'Invalid projectId format' });
+      }
+
       const dbPath = dbId === '(default)' ? '(default)' : dbId;
       const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/${dbPath}/documents:runQuery`;
       
@@ -989,6 +1021,10 @@ async function startServer() {
       
       if (!idToken || !uid || !role || !projectId) {
         return res.status(400).json({ error: 'Missing required parameters' });
+      }
+
+      if (typeof projectId !== 'string' || !/^[a-z0-9-]+$/.test(projectId)) {
+        return res.status(400).json({ error: 'Invalid projectId format' });
       }
 
       // Verify ID token natively
