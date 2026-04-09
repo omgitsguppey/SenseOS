@@ -1,0 +1,3 @@
+## 2024-11-28 - Full Accessibility Support for Custom Interactive Components
+**Learning:** Custom interactive elements, specifically clickable rows (`<motion.div>`) and custom toggle switches, lack native keyboard accessibility and screen reader states. Relying solely on `onClick` omits keyboard users and provides no context to screen readers about the control's purpose or state.
+**Action:** Always add explicit ARIA roles (e.g., `role="button"`, `role="switch"`), dynamic states (e.g., `aria-checked`), keyboard event handlers (`onKeyDown` for `Enter` or `Space`), tab indexing (`tabIndex={0}`), and `focus-visible` outline classes to non-native interactive elements to achieve full parity with native controls.
