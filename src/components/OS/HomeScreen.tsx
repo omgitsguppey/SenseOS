@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useMemo } from 'react';
 import { Search } from 'lucide-react';
 import { AppIcon } from './AppIcon';
 import { Dock } from './Dock';
@@ -11,18 +11,23 @@ interface HomeScreenProps {
 }
 
 export function HomeScreen({ onLaunchApp }: HomeScreenProps) {
-  const gridApps = apps.filter(app => !dockApps.includes(app.id));
+  const { pages, totalPages } = useMemo(() => {
+    // ⚡ Bolt: Memoize grid derivations to prevent array reallocation during high-frequency Framer Motion swipes
+    const gridApps = apps.filter(app => !dockApps.includes(app.id));
+    const ITEMS_PER_PAGE = 24;
+    const computedPages = [];
+    for (let i = 0; i < gridApps.length; i += ITEMS_PER_PAGE) {
+      computedPages.push(gridApps.slice(i, i + ITEMS_PER_PAGE));
+    }
+    return {
+      pages: computedPages,
+      totalPages: Math.max(computedPages.length, 2) // Force at least 2 pages for UI
+    };
+  }, []); // Apps are static, no dependencies needed
   
   const [currentPage, setCurrentPage] = useState(0);
   const [isSwiping, setIsSwiping] = useState(false);
   const swipeTimeout = useRef<NodeJS.Timeout | null>(null);
-
-  const ITEMS_PER_PAGE = 24;
-  const pages = [];
-  for (let i = 0; i < gridApps.length; i += ITEMS_PER_PAGE) {
-    pages.push(gridApps.slice(i, i + ITEMS_PER_PAGE));
-  }
-  const totalPages = Math.max(pages.length, 2); // Force at least 2 pages for UI
 
   const handleDragStart = () => {
     setIsSwiping(true);
