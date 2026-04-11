@@ -1,0 +1,3 @@
+## 2024-05-18 - Making Custom `motion.div` Interactive Components Accessible
+**Learning:** Custom interactive components (like `SettingsRow` functioning as a button) built with generic wrappers such as `motion.div` completely lack native keyboard interactivity and semantic meaning for screen readers out of the box. Users relying on keyboard navigation cannot tab to or activate these "buttons" using Enter/Space.
+**Action:** When using `motion.div` as a custom button or switch, always implement full keyboard parity by adding `role="button"` (or `"switch"`), `tabIndex={0}`, an explicit `onKeyDown` handler that triggers on "Enter" or "Space", and visible focus styling (e.g., `focus-visible:ring-2 focus-visible:outline-none`) to ensure an inclusive user experience.
