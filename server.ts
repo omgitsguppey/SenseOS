@@ -98,6 +98,9 @@ async function startServer() {
 
   app.use(globalLimiter);
 
+  // Increase payload limit for base64 images, and must be placed before any JSON-processing routes
+  app.use(express.json({ limit: '50mb' }));
+
   const dbId: string = firebaseConfig.firestoreDatabaseId || '(default)';
   const db = getFirestore(dbId);
   console.log('Using Firestore Database ID:', dbId);
@@ -210,9 +213,6 @@ async function startServer() {
       return res.status(500).json({ error: 'PostgreSQL Database mapping failed' });
     }
   });
-
-  // Increase payload limit for base64 images
-  app.use(express.json({ limit: '50mb' }));
 
   // Phase 13: Authentic Intelligence Memory Endpoints
   app.get('/api/intelligence/memory-count', async (req, res) => {
