@@ -7,7 +7,9 @@ import { auth } from '../../../../lib/firebase/config';
 import firebaseConfig from '../../../../../firebase-applet-config.json';
 
 export function IntelligenceView() {
-  const { user, privacyConsent } = useAuthStore();
+  // ⚡ Bolt: Destructuring the entire store causes re-renders on ANY state change. Using targeted selectors instead.
+  const user = useAuthStore(state => state.user);
+  const privacyConsent = useAuthStore(state => state.privacyConsent);
   const [memoryCount, setMemoryCount] = useState<number | null>(null);
   const [modelStatus, setModelStatus] = useState<{ model: string, status: string }>({ model: 'Pending Vertex...', status: 'Offline' });
 
