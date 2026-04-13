@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { AppIcon } from './AppIcon';
 import { apps, dockApps } from '../../data/apps';
 
@@ -7,7 +7,10 @@ interface DockProps {
 }
 
 export function Dock({ onLaunchApp }: DockProps) {
-  const dockItems = dockApps.map(id => apps.find(a => a.id === id)!).filter(Boolean);
+  // ⚡ Bolt: Memoize static array derivations to prevent unnecessary re-computations and GC pressure during state updates
+  const dockItems = useMemo(() => {
+    return dockApps.map(id => apps.find(a => a.id === id)!).filter(Boolean);
+  }, []);
 
   return (
     <div className="absolute bottom-5 left-4 right-4 z-40 max-w-[420px] mx-auto">
