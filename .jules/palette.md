@@ -1,0 +1,3 @@
+## 2026-04-13 - [Accessibility Parity for Custom Interactive Elements]
+**Learning:** Custom interactive components using wrapper elements like `motion.div` lack native keyboard support. They require explicit `tabIndex={0}`, semantic `role="button"` or `role="switch"`, dynamic states like `aria-checked`, explicit `onKeyDown` handlers mapping 'Enter' and 'Space' to click actions, and `focus-visible` utility classes to achieve full native keyboard parity.
+**Action:** When creating clickable list items or toggles from generic `div` elements, systematically implement the full suite of ARIA roles, states, keyboard event listeners, and visible focus indicators, or fallback to using native `<button>` elements styled appropriately.
