@@ -500,25 +500,10 @@ async function startServer() {
         return res.status(403).json({ error: 'Unauthorized: Must be an Admin to modify quotas.' });
       }
 
-      const dbPath = dbId === '(default)' ? '(default)' : dbId;
-      const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/${dbPath}/documents/users/${uid}?updateMask.fieldPaths=storageQuotaBytes`;
-
-      const response = await fetch(firestoreUrl, {
-        method: 'PATCH',
-        headers: {
-          'Authorization': `Bearer ${idToken}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          fields: {
-            storageQuotaBytes: { doubleValue: Number(storageQuotaBytes) }
-          }
-        })
+      // Use Firebase Admin SDK directly instead of proxying to REST API to prevent SSRF
+      await db.collection('users').doc(uid).update({
+        storageQuotaBytes: Number(storageQuotaBytes)
       });
-
-      if (!response.ok) {
-        throw new Error(`Failed to update quota: ${await response.text()}`);
-      }
 
       res.json({ success: true });
     } catch (error: any) {
@@ -1001,25 +986,10 @@ async function startServer() {
         return res.status(403).json({ error: 'Unauthorized: Must be an Admin to update roles.' });
       }
 
-      const dbPath = dbId === '(default)' ? '(default)' : dbId;
-      const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/${dbPath}/documents/users/${uid}?updateMask.fieldPaths=role`;
-      
-      const response = await fetch(firestoreUrl, {
-        method: 'PATCH',
-        headers: {
-          'Authorization': `Bearer ${idToken}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          fields: {
-            role: { stringValue: role }
-          }
-        })
+      // Use Firebase Admin SDK directly instead of proxying to REST API to prevent SSRF
+      await db.collection('users').doc(uid).update({
+        role: role
       });
-
-      if (!response.ok) {
-        throw new Error(`Update user role failed: ${await response.text()}`);
-      }
 
       res.json({ success: true });
     } catch (error: any) {
