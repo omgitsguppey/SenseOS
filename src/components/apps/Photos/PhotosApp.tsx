@@ -47,17 +47,34 @@ export function PhotosApp({ onClose }: PhotosAppProps) {
   }, [media]);
 
   const displayedMedia = useMemo(() => {
-    let filtered = media;
-    if (viewFilter === 'favorites') filtered = filtered.filter(m => m.isFavorite);
-    if (viewFilter === 'videos') filtered = filtered.filter(m => m.originalUrl.includes('.mp4') || m.originalUrl.includes('video'));
+    const isFavFilter = viewFilter === 'favorites';
+    const isVidFilter = viewFilter === 'videos';
+    const hasSearch = searchQuery.trim().length > 0;
+    const q = hasSearch ? searchQuery.toLowerCase().trim() : '';
 
-    if (searchQuery.trim().length > 0) {
-      const q = searchQuery.toLowerCase().trim();
-      filtered = filtered.filter(m => {
-        if (!m.analysis) return false;
-        // Search the keys of the Machine Learning tags map
-        return Object.keys(m.analysis).some(tag => tag.toLowerCase().includes(q) && typeof m.analysis![tag] === 'number');
-      });
+    const filtered = [];
+
+    // ⚡ Bolt: Single-pass for-loop replaces chained .filter() calls to eliminate redundant array iterations
+    for (let i = 0; i < media.length; i++) {
+      const m = media[i];
+
+      if (isFavFilter && !m.isFavorite) continue;
+      if (isVidFilter && !(m.originalUrl.includes('.mp4') || m.originalUrl.includes('video'))) continue;
+
+      if (hasSearch) {
+        if (!m.analysis) continue;
+        let match = false;
+        // ⚡ Bolt: for...in loop replaces Object.keys() to eliminate unnecessary array allocations
+        for (const tag in m.analysis) {
+          if (tag.toLowerCase().includes(q) && typeof m.analysis[tag] === 'number') {
+            match = true;
+            break;
+          }
+        }
+        if (!match) continue;
+      }
+
+      filtered.push(m);
     }
 
     return filtered;
