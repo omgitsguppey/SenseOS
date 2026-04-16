@@ -47,17 +47,32 @@ export function PhotosApp({ onClose }: PhotosAppProps) {
   }, [media]);
 
   const displayedMedia = useMemo(() => {
-    let filtered = media;
-    if (viewFilter === 'favorites') filtered = filtered.filter(m => m.isFavorite);
-    if (viewFilter === 'videos') filtered = filtered.filter(m => m.originalUrl.includes('.mp4') || m.originalUrl.includes('video'));
+    // ⚡ Bolt Performance Optimization: Single-pass filter loop to prevent
+    // redundant intermediate array allocations.
+    const filtered = [];
+    const q = searchQuery.trim().length > 0 ? searchQuery.toLowerCase().trim() : null;
 
-    if (searchQuery.trim().length > 0) {
-      const q = searchQuery.toLowerCase().trim();
-      filtered = filtered.filter(m => {
-        if (!m.analysis) return false;
-        // Search the keys of the Machine Learning tags map
-        return Object.keys(m.analysis).some(tag => tag.toLowerCase().includes(q) && typeof m.analysis![tag] === 'number');
-      });
+    for (let i = 0; i < media.length; i++) {
+      const m = media[i];
+
+      if (viewFilter === 'favorites' && !m.isFavorite) continue;
+      if (viewFilter === 'videos' && !(m.originalUrl.includes('.mp4') || m.originalUrl.includes('video'))) continue;
+
+      if (q) {
+        if (!m.analysis) continue;
+        let match = false;
+        // ⚡ Bolt Performance Optimization: Use for...in loop instead of Object.keys()
+        // to avoid unnecessary array allocations in high-frequency string matching
+        for (const tag in m.analysis) {
+          if (tag.toLowerCase().includes(q) && typeof m.analysis[tag] === 'number') {
+            match = true;
+            break;
+          }
+        }
+        if (!match) continue;
+      }
+
+      filtered.push(m);
     }
 
     return filtered;
