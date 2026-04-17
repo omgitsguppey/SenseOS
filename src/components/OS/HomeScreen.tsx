@@ -10,9 +10,12 @@ interface HomeScreenProps {
   onLaunchApp: (id: string) => void;
 }
 
+// Optimization: Compute static gridApps outside of the component body to completely
+// eliminate redundant array allocations and recalculations during high-frequency
+// swipe animations and state updates, without the overhead of useMemo.
+const gridApps = apps.filter(app => !dockApps.includes(app.id));
+
 export function HomeScreen({ onLaunchApp }: HomeScreenProps) {
-  const gridApps = apps.filter(app => !dockApps.includes(app.id));
-  
   const [currentPage, setCurrentPage] = useState(0);
   const [isSwiping, setIsSwiping] = useState(false);
   const swipeTimeout = useRef<NodeJS.Timeout | null>(null);
