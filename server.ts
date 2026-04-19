@@ -155,14 +155,11 @@ async function startServer() {
         await client.query('BEGIN');
 
         if (hasEvents) {
-          const insertQuery = `
-            INSERT INTO telemetry_events (
-              event_id, session_id, user_id, device_platform, app_module, event_name, event_params_json, created_at
-            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-            ON CONFLICT (event_id) DO NOTHING
-          `;
-          for (const ev of events) {
-            const params = [
+          // ⚡ Bolt: Replaced N+1 inserts with single bulk INSERT for better performance
+          const values: any[] = [];
+          const placeholders = events.map((ev: any, index: number) => {
+            const base = index * 8;
+            values.push(
               ev.stream_id || ev.event_id,
               ev.session_id,
               ev.user_id || 'anonymous',
@@ -171,29 +168,42 @@ async function startServer() {
               ev.stream_type || ev.event_name,
               JSON.stringify(ev.payload || ev.metadata || {}),
               new Date(ev.utc_timestamp)
-            ];
-            await client.query(insertQuery, params);
-          }
+            );
+            return `($${base + 1}, $${base + 2}, $${base + 3}, $${base + 4}, $${base + 5}, $${base + 6}, $${base + 7}, $${base + 8})`;
+          });
+
+          const insertQuery = `
+            INSERT INTO telemetry_events (
+              event_id, session_id, user_id, device_platform, app_module, event_name, event_params_json, created_at
+            ) VALUES ${placeholders.join(', ')}
+            ON CONFLICT (event_id) DO NOTHING
+          `;
+          await client.query(insertQuery, values);
         }
 
         if (hasMetrics) {
-          const metricQuery = `
-            INSERT INTO metric_reports (
-              report_id, os_version, app_version, diagnostic_type, payload_data, start_date
-            ) VALUES ($1, $2, $3, $4, $5, $6)
-            ON CONFLICT (report_id) DO NOTHING
-          `;
-          for (const mx of metrics) {
-             const mxParams = [
+          // ⚡ Bolt: Replaced N+1 inserts with single bulk INSERT for better performance
+          const values: any[] = [];
+          const placeholders = metrics.map((mx: any, index: number) => {
+            const base = index * 6;
+            values.push(
                mx.report_id, 
                mx.os_version, 
                mx.app_version, 
                mx.diagnostic_type, 
                JSON.stringify(mx.payload_data), 
                new Date(mx.start_date)
-             ];
-             await client.query(metricQuery, mxParams);
-          }
+            );
+            return `($${base + 1}, $${base + 2}, $${base + 3}, $${base + 4}, $${base + 5}, $${base + 6})`;
+          });
+
+          const metricQuery = `
+            INSERT INTO metric_reports (
+              report_id, os_version, app_version, diagnostic_type, payload_data, start_date
+            ) VALUES ${placeholders.join(', ')}
+            ON CONFLICT (report_id) DO NOTHING
+          `;
+          await client.query(metricQuery, values);
         }
 
         await client.query('COMMIT');
