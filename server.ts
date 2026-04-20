@@ -155,44 +155,60 @@ async function startServer() {
         await client.query('BEGIN');
 
         if (hasEvents) {
-          const insertQuery = `
-            INSERT INTO telemetry_events (
-              event_id, session_id, user_id, device_platform, app_module, event_name, event_params_json, created_at
-            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-            ON CONFLICT (event_id) DO NOTHING
-          `;
-          for (const ev of events) {
-            const params = [
-              ev.stream_id || ev.event_id,
-              ev.session_id,
-              ev.user_id || 'anonymous',
-              ev.device_platform,
-              ev.app_module,
-              ev.stream_type || ev.event_name,
-              JSON.stringify(ev.payload || ev.metadata || {}),
-              new Date(ev.utc_timestamp)
-            ];
+          // ⚡ Bolt: Bulk insert events to prevent N+1 query roundtrips with chunking to avoid 65k param limit
+          const chunkSize = 8000;
+          for (let i = 0; i < events.length; i += chunkSize) {
+            const chunk = events.slice(i, i + chunkSize);
+            const params: any[] = [];
+            const valueStrings = chunk.map((ev: any, idx: number) => {
+              const offset = idx * 8;
+              params.push(
+                ev.stream_id || ev.event_id,
+                ev.session_id,
+                ev.user_id || 'anonymous',
+                ev.device_platform,
+                ev.app_module,
+                ev.stream_type || ev.event_name,
+                JSON.stringify(ev.payload || ev.metadata || {}),
+                new Date(ev.utc_timestamp)
+              );
+              return `($${offset + 1}, $${offset + 2}, $${offset + 3}, $${offset + 4}, $${offset + 5}, $${offset + 6}, $${offset + 7}, $${offset + 8})`;
+            });
+            const insertQuery = `
+              INSERT INTO telemetry_events (
+                event_id, session_id, user_id, device_platform, app_module, event_name, event_params_json, created_at
+              ) VALUES ${valueStrings.join(', ')}
+              ON CONFLICT (event_id) DO NOTHING
+            `;
             await client.query(insertQuery, params);
           }
         }
 
         if (hasMetrics) {
-          const metricQuery = `
-            INSERT INTO metric_reports (
-              report_id, os_version, app_version, diagnostic_type, payload_data, start_date
-            ) VALUES ($1, $2, $3, $4, $5, $6)
-            ON CONFLICT (report_id) DO NOTHING
-          `;
-          for (const mx of metrics) {
-             const mxParams = [
-               mx.report_id, 
-               mx.os_version, 
-               mx.app_version, 
-               mx.diagnostic_type, 
-               JSON.stringify(mx.payload_data), 
-               new Date(mx.start_date)
-             ];
-             await client.query(metricQuery, mxParams);
+          // ⚡ Bolt: Bulk insert metrics to prevent N+1 query roundtrips with chunking to avoid 65k param limit
+          const chunkSize = 10000;
+          for (let i = 0; i < metrics.length; i += chunkSize) {
+            const chunk = metrics.slice(i, i + chunkSize);
+            const mxParams: any[] = [];
+            const mxValueStrings = chunk.map((mx: any, idx: number) => {
+              const offset = idx * 6;
+              mxParams.push(
+                mx.report_id,
+                mx.os_version,
+                mx.app_version,
+                mx.diagnostic_type,
+                JSON.stringify(mx.payload_data),
+                new Date(mx.start_date)
+              );
+              return `($${offset + 1}, $${offset + 2}, $${offset + 3}, $${offset + 4}, $${offset + 5}, $${offset + 6})`;
+            });
+            const metricQuery = `
+              INSERT INTO metric_reports (
+                report_id, os_version, app_version, diagnostic_type, payload_data, start_date
+              ) VALUES ${mxValueStrings.join(', ')}
+              ON CONFLICT (report_id) DO NOTHING
+            `;
+            await client.query(metricQuery, mxParams);
           }
         }
 
