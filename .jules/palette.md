@@ -1,0 +1,3 @@
+## 2024-05-20 - Accessible Custom File Upload Buttons
+**Learning:** Using `className="hidden"` (or `display: none`) on `<input type="file" />` elements completely removes them from the accessibility tree. This makes the upload functionality inaccessible to screen readers and keyboard users, even if the parent `<label>` is clickable.
+**Action:** When creating custom styled upload buttons by wrapping an input in a label, visually hide the input using `className="sr-only"`. This preserves semantic accessibility. Additionally, apply `focus-within` styles to the parent wrapper (e.g., `focus-within:ring-2`) so keyboard navigation provides visible focus feedback when the hidden input receives focus.
