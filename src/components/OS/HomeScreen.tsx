@@ -10,19 +10,22 @@ interface HomeScreenProps {
   onLaunchApp: (id: string) => void;
 }
 
+// ⚡ Bolt Optimization: Hoisted static array derivations (filtering apps and chunking pages)
+// completely outside the component function. This computes them once on module load,
+// eliminating redundant array allocations and CPU cycles during high-frequency animations
+// (like swiping or search pill state updates).
+const gridApps = apps.filter(app => !dockApps.includes(app.id));
+const ITEMS_PER_PAGE = 24;
+const pages = [];
+for (let i = 0; i < gridApps.length; i += ITEMS_PER_PAGE) {
+  pages.push(gridApps.slice(i, i + ITEMS_PER_PAGE));
+}
+const totalPages = Math.max(pages.length, 2); // Force at least 2 pages for UI
+
 export function HomeScreen({ onLaunchApp }: HomeScreenProps) {
-  const gridApps = apps.filter(app => !dockApps.includes(app.id));
-  
   const [currentPage, setCurrentPage] = useState(0);
   const [isSwiping, setIsSwiping] = useState(false);
   const swipeTimeout = useRef<NodeJS.Timeout | null>(null);
-
-  const ITEMS_PER_PAGE = 24;
-  const pages = [];
-  for (let i = 0; i < gridApps.length; i += ITEMS_PER_PAGE) {
-    pages.push(gridApps.slice(i, i + ITEMS_PER_PAGE));
-  }
-  const totalPages = Math.max(pages.length, 2); // Force at least 2 pages for UI
 
   const handleDragStart = () => {
     setIsSwiping(true);
