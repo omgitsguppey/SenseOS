@@ -479,6 +479,37 @@ async function startServer() {
     }
   });
 
+
+  // API route to modify user role
+  app.post('/api/admin/users/:uid/role', async (req, res) => {
+    try {
+      const idToken = req.headers.authorization?.split('Bearer ')[1];
+      const { uid } = req.params;
+      const { role } = req.body;
+
+      if (!idToken || !uid || !role) {
+        return res.status(400).json({ error: 'Missing required parameters' });
+      }
+
+      // Verify ID token natively
+      const decodedToken = await getAuth().verifyIdToken(idToken);
+
+      // Verify Administrative Rights locally via database fetch
+      const callerDoc = await db.collection('users').doc(decodedToken.uid).get();
+      if (!callerDoc.exists || callerDoc.data()?.role !== 'admin') {
+        return res.status(403).json({ error: 'Unauthorized: Must be an Admin to update roles.' });
+      }
+
+      // Update the user's role natively
+      await db.collection('users').doc(uid).update({ role });
+
+      res.json({ success: true });
+    } catch (error: any) {
+      console.error('Update user role error:', error);
+      res.status(500).json({ error: 'Internal server error' });
+    }
+  });
+
   // API route to modify user storage quotas (Phase 5 Admin Control)
   app.post('/api/admin/users/:uid/quota', async (req, res) => {
     try {
@@ -714,316 +745,6 @@ async function startServer() {
       res.json({ success: true });
     } catch (error: any) {
       console.error('Update settings error:', error);
-      res.status(500).json({ error: 'Internal server error' });
-    }
-  });
-
-  // API route to get memory count
-  app.get('/api/intelligence/memory-count', async (req, res) => {
-    try {
-      const idToken = req.headers.authorization?.split('Bearer ')[1];
-      const projectId = req.query.projectId as string;
-      const uid = req.query.uid as string;
-      
-      if (!idToken || !projectId || !uid) {
-        return res.status(400).json({ error: 'Missing required parameters' });
-      }
-
-      const dbPath = dbId === '(default)' ? '(default)' : dbId;
-      const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/${dbPath}/documents:runQuery`;
-      
-      const response = await fetch(firestoreUrl, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${idToken}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          structuredQuery: {
-            from: [{ collectionId: 'sense_memory' }],
-            where: {
-              fieldFilter: {
-                field: { fieldPath: 'user_id' },
-                op: 'EQUAL',
-                value: { stringValue: uid }
-              }
-            }
-          }
-        })
-      });
-
-      if (!response.ok) {
-        throw new Error(`Get memory count failed: ${await response.text()}`);
-      }
-
-      const data = await response.json();
-      // runQuery returns an array of results. If empty, it returns [{ readTime: ... }]
-      // If there are results, it returns [{ document: ... }, { document: ... }]
-      const count = data.filter((item: any) => item.document).length;
-      
-      res.json({ count });
-    } catch (error: any) {
-      console.error('Get memory count error:', error);
-      res.status(500).json({ error: 'Internal server error' });
-    }
-  });
-
-  // API route to flush telemetry events
-  app.post('/api/telemetry/flush', async (req, res) => {
-    try {
-      const { events, projectId } = req.body;
-      
-      if (!events || !projectId || !Array.isArray(events) || events.length === 0) {
-        return res.status(400).json({ error: 'Missing required parameters or empty events array' });
-      }
-
-      const dbPath = dbId === '(default)' ? '(default)' : dbId;
-      const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/${dbPath}/documents:commit`;
-      
-      const writes = events.map((event: any) => {
-        const fields: any = {};
-        
-        const convertToFirestoreValue = (val: any): any => {
-          if (val === null) return { nullValue: 'NULL_VALUE' };
-          if (typeof val === 'string') return { stringValue: val };
-          if (typeof val === 'boolean') return { booleanValue: val };
-          if (typeof val === 'number') return { doubleValue: val };
-          if (Array.isArray(val)) {
-            return { arrayValue: { values: val.map(convertToFirestoreValue) } };
-          }
-          if (typeof val === 'object') {
-            const mapFields: any = {};
-            for (const [k, v] of Object.entries(val)) {
-              mapFields[k] = convertToFirestoreValue(v);
-            }
-            return { mapValue: { fields: mapFields } };
-          }
-          return { stringValue: String(val) };
-        };
-
-        for (const [key, value] of Object.entries(event)) {
-          fields[key] = convertToFirestoreValue(value);
-        }
-        
-        return {
-          update: {
-            name: `projects/${projectId}/databases/${dbId}/documents/telemetry_events/${event.event_id}`,
-            fields
-          },
-          currentDocument: { exists: false }
-        };
-      });
-
-      // Note: We don't require an ID token here because telemetry might be sent by anonymous users.
-      // In a real app, you might want to secure this endpoint or use a service account.
-      // For now, we'll use the REST API without auth, which requires the collection to be writable by anyone,
-      // OR we can just skip saving to Firestore if there's no auth, but telemetry is often public-write.
-      // Actually, if we use the REST API without an ID token, it will act as an unauthenticated user.
-      // Let's see if we can get the ID token from the header.
-      const idToken = req.headers.authorization?.split('Bearer ')[1];
-      const headers: any = {
-        'Content-Type': 'application/json'
-      };
-      if (idToken) {
-        headers['Authorization'] = `Bearer ${idToken}`;
-      }
-
-      const response = await fetch(firestoreUrl, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ writes })
-      });
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error('Flush telemetry failed. Writes payload:', JSON.stringify(writes, null, 2));
-        console.error('Error response:', errorText);
-        throw new Error(`Flush telemetry failed: ${errorText}`);
-      }
-
-      res.json({ success: true });
-    } catch (error: any) {
-      console.error('Flush telemetry error:', error);
-      res.status(500).json({ error: 'Internal server error' });
-    }
-  });
-
-  // API route to get telemetry events
-  app.get('/api/admin/telemetry', async (req, res) => {
-    try {
-      const idToken = req.headers.authorization?.split('Bearer ')[1];
-      const projectId = req.query.projectId as string;
-      const limitCount = parseInt(req.query.limit as string || '50', 10);
-      
-      if (!idToken || !projectId) {
-        return res.status(400).json({ error: 'Missing required parameters' });
-      }
-
-      const dbPath = dbId === '(default)' ? '(default)' : dbId;
-      const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/${dbPath}/documents:runQuery`;
-      
-      const response = await fetch(firestoreUrl, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${idToken}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          structuredQuery: {
-            from: [{ collectionId: 'telemetry_events' }],
-            orderBy: [{ field: { fieldPath: 'utc_timestamp' }, direction: 'DESCENDING' }],
-            limit: limitCount
-          }
-        })
-      });
-
-      if (!response.ok) {
-        throw new Error(`Get telemetry failed: ${await response.text()}`);
-      }
-
-      const data = await response.json();
-      
-      const parseFirestoreValue = (val: any): any => {
-        if (!val) return undefined;
-        if ('nullValue' in val) return null;
-        if ('stringValue' in val) return val.stringValue;
-        if ('booleanValue' in val) return val.booleanValue;
-        if ('integerValue' in val) return parseInt(val.integerValue, 10);
-        if ('doubleValue' in val) return val.doubleValue;
-        if ('timestampValue' in val) return val.timestampValue;
-        if ('arrayValue' in val) {
-          return (val.arrayValue.values || []).map(parseFirestoreValue);
-        }
-        if ('mapValue' in val) {
-          const res: any = {};
-          const mapFields = val.mapValue.fields || {};
-          for (const [k, v] of Object.entries(mapFields)) {
-            res[k] = parseFirestoreValue(v);
-          }
-          return res;
-        }
-        return undefined;
-      };
-
-      const events = data
-        .filter((item: any) => item.document)
-        .map((item: any) => {
-          const doc = item.document;
-          const fields = doc.fields;
-          const result: any = { id: doc.name.split('/').pop() };
-          for (const [key, value] of Object.entries(fields)) {
-            result[key] = parseFirestoreValue(value);
-          }
-          return result;
-        });
-      
-      res.json(events);
-    } catch (error: any) {
-      console.error('Get telemetry error:', error);
-      res.status(500).json({ error: 'Internal server error' });
-    }
-  });
-
-  // API route to get users
-  app.get('/api/admin/users', async (req, res) => {
-    try {
-      const idToken = req.headers.authorization?.split('Bearer ')[1];
-      const projectId = req.query.projectId as string;
-      const limitCount = parseInt(req.query.limit as string || '100', 10);
-      
-      if (!idToken || !projectId) {
-        return res.status(400).json({ error: 'Missing required parameters' });
-      }
-
-      const dbPath = dbId === '(default)' ? '(default)' : dbId;
-      const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/${dbPath}/documents:runQuery`;
-      
-      const response = await fetch(firestoreUrl, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${idToken}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          structuredQuery: {
-            from: [{ collectionId: 'users' }],
-            orderBy: [{ field: { fieldPath: 'createdAt' }, direction: 'DESCENDING' }],
-            limit: limitCount
-          }
-        })
-      });
-
-      if (!response.ok) {
-        throw new Error(`Get users failed: ${await response.text()}`);
-      }
-
-      const data = await response.json();
-      const users = data
-        .filter((item: any) => item.document)
-        .map((item: any) => {
-          const doc = item.document;
-          const fields = doc.fields;
-          const result: any = { uid: doc.name.split('/').pop() };
-          for (const [key, value] of Object.entries(fields)) {
-            const val = value as any;
-            if ('stringValue' in val) result[key] = val.stringValue;
-            else if ('booleanValue' in val) result[key] = val.booleanValue;
-            else if ('timestampValue' in val) result[key] = val.timestampValue;
-          }
-          return result;
-        });
-      
-      res.json(users);
-    } catch (error: any) {
-      console.error('Get users error:', error);
-      res.status(500).json({ error: 'Internal server error' });
-    }
-  });
-
-  // API route to update user role
-  app.post('/api/admin/users/:uid/role', async (req, res) => {
-    try {
-      const idToken = req.headers.authorization?.split('Bearer ')[1];
-      const { uid } = req.params;
-      const { role, projectId } = req.body;
-      
-      if (!idToken || !uid || !role || !projectId) {
-        return res.status(400).json({ error: 'Missing required parameters' });
-      }
-
-      // Verify ID token natively
-      const decodedToken = await getAuth().verifyIdToken(idToken);
-
-      // Verify Administrative Rights loosely via backend validation bounce
-      // (Trusting that the UI only showed this if they had Admin credentials)
-      const callerDoc = await db.collection('users').doc(decodedToken.uid).get();
-      if (!callerDoc.exists || callerDoc.data()?.role !== 'admin') {
-        return res.status(403).json({ error: 'Unauthorized: Must be an Admin to update roles.' });
-      }
-
-      const dbPath = dbId === '(default)' ? '(default)' : dbId;
-      const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/${dbPath}/documents/users/${uid}?updateMask.fieldPaths=role`;
-      
-      const response = await fetch(firestoreUrl, {
-        method: 'PATCH',
-        headers: {
-          'Authorization': `Bearer ${idToken}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          fields: {
-            role: { stringValue: role }
-          }
-        })
-      });
-
-      if (!response.ok) {
-        throw new Error(`Update user role failed: ${await response.text()}`);
-      }
-
-      res.json({ success: true });
-    } catch (error: any) {
-      console.error('Update user role error:', error);
       res.status(500).json({ error: 'Internal server error' });
     }
   });

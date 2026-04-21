@@ -128,7 +128,7 @@ export async function updateUserRole(userId: string, newRole: 'admin' | 'creator
         'Authorization': `Bearer ${token}`,
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify({ role: newRole, projectId })
+      body: JSON.stringify({ role: newRole })
     });
 
     if (!response.ok) {
