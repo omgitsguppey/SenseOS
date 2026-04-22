@@ -1,0 +1,3 @@
+## 2024-04-22 - Accessible File Inputs with Visual Focus
+**Learning:** Using `className="hidden"` on `<input type="file" />` removes it entirely from the accessibility tree, making it impossible for keyboard users or screen readers to discover the upload functionality.
+**Action:** Replace `hidden` with Tailwind's `sr-only` to keep the input accessible, and apply `focus-within:ring-2 focus-within:ring-[color] focus-within:ring-offset-2 focus-within:ring-offset-[bg]` to its parent wrapper (e.g., `<label>`) so that keyboard focus visually highlights the custom file picker UI. Ensure the input has an `aria-label` describing the action.
