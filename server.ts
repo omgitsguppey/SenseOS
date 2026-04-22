@@ -155,14 +155,22 @@ async function startServer() {
         await client.query('BEGIN');
 
         if (hasEvents) {
-          const insertQuery = `
-            INSERT INTO telemetry_events (
-              event_id, session_id, user_id, device_platform, app_module, event_name, event_params_json, created_at
-            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-            ON CONFLICT (event_id) DO NOTHING
-          `;
-          for (const ev of events) {
-            const params = [
+          // ⚡ Bolt: Optimize N+1 inserts by batching into a single query
+          const chunkSize = 1000;
+          for (let i = 0; i < events.length; i += chunkSize) {
+            const chunk = events.slice(i, i + chunkSize);
+            const placeholders = chunk.map((_, idx) =>
+              `($${idx * 8 + 1}, $${idx * 8 + 2}, $${idx * 8 + 3}, $${idx * 8 + 4}, $${idx * 8 + 5}, $${idx * 8 + 6}, $${idx * 8 + 7}, $${idx * 8 + 8})`
+            ).join(', ');
+
+            const insertQuery = `
+              INSERT INTO telemetry_events (
+                event_id, session_id, user_id, device_platform, app_module, event_name, event_params_json, created_at
+              ) VALUES ${placeholders}
+              ON CONFLICT (event_id) DO NOTHING
+            `;
+
+            const params = chunk.flatMap(ev => [
               ev.stream_id || ev.event_id,
               ev.session_id,
               ev.user_id || 'anonymous',
@@ -171,28 +179,36 @@ async function startServer() {
               ev.stream_type || ev.event_name,
               JSON.stringify(ev.payload || ev.metadata || {}),
               new Date(ev.utc_timestamp)
-            ];
+            ]);
             await client.query(insertQuery, params);
           }
         }
 
         if (hasMetrics) {
-          const metricQuery = `
-            INSERT INTO metric_reports (
-              report_id, os_version, app_version, diagnostic_type, payload_data, start_date
-            ) VALUES ($1, $2, $3, $4, $5, $6)
-            ON CONFLICT (report_id) DO NOTHING
-          `;
-          for (const mx of metrics) {
-             const mxParams = [
+          // ⚡ Bolt: Optimize N+1 inserts by batching into a single query
+          const chunkSize = 1000;
+          for (let i = 0; i < metrics.length; i += chunkSize) {
+            const chunk = metrics.slice(i, i + chunkSize);
+            const placeholders = chunk.map((_, idx) =>
+              `($${idx * 6 + 1}, $${idx * 6 + 2}, $${idx * 6 + 3}, $${idx * 6 + 4}, $${idx * 6 + 5}, $${idx * 6 + 6})`
+            ).join(', ');
+
+            const metricQuery = `
+              INSERT INTO metric_reports (
+                report_id, os_version, app_version, diagnostic_type, payload_data, start_date
+              ) VALUES ${placeholders}
+              ON CONFLICT (report_id) DO NOTHING
+            `;
+
+            const params = chunk.flatMap(mx => [
                mx.report_id, 
                mx.os_version, 
                mx.app_version, 
                mx.diagnostic_type, 
                JSON.stringify(mx.payload_data), 
                new Date(mx.start_date)
-             ];
-             await client.query(metricQuery, mxParams);
+            ]);
+            await client.query(metricQuery, params);
           }
         }
 
