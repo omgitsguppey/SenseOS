@@ -1,0 +1,3 @@
+## 2024-04-23 - Accessible File Inputs with Framer Motion and Tailwind
+**Learning:** Using `className="hidden"` completely removes a file input from the accessibility tree, breaking keyboard navigation and screen reader support. Wrapping it in a `<label>` and styling the label doesn't fix keyboard focus if the input itself is `hidden`.
+**Action:** Always use `className="sr-only"` for visually hidden file inputs to keep them in the accessibility tree, and apply `focus-within:ring-2 focus-within:ring-blue-500` (or similar focus-visible states) to the parent `<label>` wrapper so keyboard users receive visual feedback when the hidden input receives focus.
