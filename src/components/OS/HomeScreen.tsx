@@ -10,19 +10,26 @@ interface HomeScreenProps {
   onLaunchApp: (id: string) => void;
 }
 
+// ⚡ Bolt: Performance Optimization
+// Hoist static array derivations completely outside of the React component function.
+// Since `apps` and `dockApps` are imported as static constants that do not change,
+// computing `gridApps`, `pages`, and `totalPages` once on module load eliminates
+// redundant array filtering, slicing, and allocating on every render.
+// This is critical for `HomeScreen` since it drives high-frequency physics-based
+// animations (drag and swipe gestures via `motion.div`), drastically reducing UI
+// thread CPU overhead and garbage collection during frames.
+const gridApps = apps.filter(app => !dockApps.includes(app.id));
+const ITEMS_PER_PAGE = 24;
+const pages: typeof gridApps[] = [];
+for (let i = 0; i < gridApps.length; i += ITEMS_PER_PAGE) {
+  pages.push(gridApps.slice(i, i + ITEMS_PER_PAGE));
+}
+const totalPages = Math.max(pages.length, 2); // Force at least 2 pages for UI
+
 export function HomeScreen({ onLaunchApp }: HomeScreenProps) {
-  const gridApps = apps.filter(app => !dockApps.includes(app.id));
-  
   const [currentPage, setCurrentPage] = useState(0);
   const [isSwiping, setIsSwiping] = useState(false);
   const swipeTimeout = useRef<NodeJS.Timeout | null>(null);
-
-  const ITEMS_PER_PAGE = 24;
-  const pages = [];
-  for (let i = 0; i < gridApps.length; i += ITEMS_PER_PAGE) {
-    pages.push(gridApps.slice(i, i + ITEMS_PER_PAGE));
-  }
-  const totalPages = Math.max(pages.length, 2); // Force at least 2 pages for UI
 
   const handleDragStart = () => {
     setIsSwiping(true);
