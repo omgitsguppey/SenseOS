@@ -484,9 +484,9 @@ async function startServer() {
     try {
       const idToken = req.headers.authorization?.split('Bearer ')[1];
       const { uid } = req.params;
-      const { storageQuotaBytes, projectId } = req.body;
+      const { storageQuotaBytes } = req.body;
 
-      if (!idToken || !uid || storageQuotaBytes === undefined || !projectId) {
+      if (!idToken || !uid || storageQuotaBytes === undefined) {
         return res.status(400).json({ error: 'Missing required parameters' });
       }
 
@@ -500,25 +500,10 @@ async function startServer() {
         return res.status(403).json({ error: 'Unauthorized: Must be an Admin to modify quotas.' });
       }
 
-      const dbPath = dbId === '(default)' ? '(default)' : dbId;
-      const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/${dbPath}/documents/users/${uid}?updateMask.fieldPaths=storageQuotaBytes`;
-
-      const response = await fetch(firestoreUrl, {
-        method: 'PATCH',
-        headers: {
-          'Authorization': `Bearer ${idToken}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          fields: {
-            storageQuotaBytes: { doubleValue: Number(storageQuotaBytes) }
-          }
-        })
+      // Update storage quota securely via Firebase Admin SDK
+      await db.collection('users').doc(uid).update({
+        storageQuotaBytes: Number(storageQuotaBytes)
       });
-
-      if (!response.ok) {
-        throw new Error(`Failed to update quota: ${await response.text()}`);
-      }
 
       res.json({ success: true });
     } catch (error: any) {
@@ -985,9 +970,9 @@ async function startServer() {
     try {
       const idToken = req.headers.authorization?.split('Bearer ')[1];
       const { uid } = req.params;
-      const { role, projectId } = req.body;
+      const { role } = req.body;
       
-      if (!idToken || !uid || !role || !projectId) {
+      if (!idToken || !uid || !role) {
         return res.status(400).json({ error: 'Missing required parameters' });
       }
 
@@ -1001,25 +986,8 @@ async function startServer() {
         return res.status(403).json({ error: 'Unauthorized: Must be an Admin to update roles.' });
       }
 
-      const dbPath = dbId === '(default)' ? '(default)' : dbId;
-      const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/${dbPath}/documents/users/${uid}?updateMask.fieldPaths=role`;
-      
-      const response = await fetch(firestoreUrl, {
-        method: 'PATCH',
-        headers: {
-          'Authorization': `Bearer ${idToken}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          fields: {
-            role: { stringValue: role }
-          }
-        })
-      });
-
-      if (!response.ok) {
-        throw new Error(`Update user role failed: ${await response.text()}`);
-      }
+      // Update role securely via Firebase Admin SDK
+      await db.collection('users').doc(uid).update({ role });
 
       res.json({ success: true });
     } catch (error: any) {
