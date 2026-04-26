@@ -6,8 +6,12 @@ interface DockProps {
   onLaunchApp: (id: string) => void;
 }
 
+// ⚡ Bolt: Hoisted static array computations outside render loop.
+// Deriving `dockItems` inside the component causes redundant
+// array allocations on every render. Since `apps` is static, compute once.
+const dockItems = dockApps.map(id => apps.find(a => a.id === id)!).filter(Boolean);
+
 export function Dock({ onLaunchApp }: DockProps) {
-  const dockItems = dockApps.map(id => apps.find(a => a.id === id)!).filter(Boolean);
 
   return (
     <div className="absolute bottom-5 left-4 right-4 z-40 max-w-[420px] mx-auto">
