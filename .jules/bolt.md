@@ -1,3 +1,6 @@
 ## 2026-04-04 - Granular Zustand Subscriptions
 **Learning:** Destructuring entire Zustand stores (e.g. `const { processes } = useOSStore()`) causes unnecessary application-wide React re-renders on ANY state change, degrading UI performance during rapid state updates. Early bailouts returning the `state` reference itself in setter callbacks prevent listeners from firing when no updates occurred.
 **Action:** Always use targeted atomic selectors (e.g. `useOSStore(state => state.processes)`) and ensure mutative actions return the existing state if the mutation logic yields a no-op result.
+## 2026-04-27 - Hoisting Static Array Derivations
+**Learning:** Performing array filtering/mapping (e.g. `apps.filter(...)` or chunking arrays for pagination) directly inside functional components without `useMemo` or hoisting causes redundant memory allocations and garbage collection overhead on every single re-render. Since `HomeScreen` rerenders rapidly during swipe gestures (`currentPage`, `isSwiping` updates), doing this inside the render body drops animation frame rates.
+**Action:** When deriving data from constant datasets that do not depend on component state or props, hoist the derivation logic completely outside the component function, or wrap it in `useMemo` if it depends on unchanging props.
