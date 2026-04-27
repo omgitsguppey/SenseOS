@@ -985,41 +985,25 @@ async function startServer() {
     try {
       const idToken = req.headers.authorization?.split('Bearer ')[1];
       const { uid } = req.params;
-      const { role, projectId } = req.body;
+      const { role } = req.body;
       
-      if (!idToken || !uid || !role || !projectId) {
+      if (!idToken || !uid || !role) {
         return res.status(400).json({ error: 'Missing required parameters' });
       }
 
       // Verify ID token natively
       const decodedToken = await getAuth().verifyIdToken(idToken);
 
-      // Verify Administrative Rights loosely via backend validation bounce
-      // (Trusting that the UI only showed this if they had Admin credentials)
+      // Verify Administrative Rights securely via database
       const callerDoc = await db.collection('users').doc(decodedToken.uid).get();
       if (!callerDoc.exists || callerDoc.data()?.role !== 'admin') {
         return res.status(403).json({ error: 'Unauthorized: Must be an Admin to update roles.' });
       }
 
-      const dbPath = dbId === '(default)' ? '(default)' : dbId;
-      const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/${dbPath}/documents/users/${uid}?updateMask.fieldPaths=role`;
-      
-      const response = await fetch(firestoreUrl, {
-        method: 'PATCH',
-        headers: {
-          'Authorization': `Bearer ${idToken}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          fields: {
-            role: { stringValue: role }
-          }
-        })
+      // Use Admin SDK instead of proxying fetch
+      await db.collection('users').doc(uid).update({
+        role: role
       });
-
-      if (!response.ok) {
-        throw new Error(`Update user role failed: ${await response.text()}`);
-      }
 
       res.json({ success: true });
     } catch (error: any) {
