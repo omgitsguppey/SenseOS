@@ -531,89 +531,53 @@ async function startServer() {
   app.post('/api/users/sync', async (req, res) => {
     try {
       const idToken = req.headers.authorization?.split('Bearer ')[1];
-      const { user, projectId } = req.body;
+      const { user } = req.body;
       
-      if (!idToken || !user || !projectId) {
+      if (!idToken || !user) {
         return res.status(400).json({ error: 'Missing required parameters' });
       }
 
-      const dbPath = dbId === '(default)' ? '(default)' : dbId;
-      const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/${dbPath}/documents/users/${user.uid}`;
-      
-      // Try to get the user
-      const getResponse = await fetch(firestoreUrl, {
-        headers: {
-          'Authorization': `Bearer ${idToken}`
-        }
-      });
+      let decodedToken;
+      try {
+        decodedToken = await getAuth().verifyIdToken(idToken);
+      } catch (err) {
+        return res.status(401).json({ error: 'Unauthorized: Invalid token' });
+      }
 
-      if (getResponse.status === 404) {
-        // Create new user
+      if (decodedToken.uid !== user.uid) {
+        return res.status(403).json({ error: 'Forbidden: UID mismatch' });
+      }
+
+      const userRef = db.collection('users').doc(user.uid);
+      const userDoc = await userRef.get();
+
+      if (!userDoc.exists) {
         const newUser = {
           uid: user.uid,
-          email: user.email,
-          displayName: user.displayName,
-          photoURL: user.photoURL,
+          email: user.email || null,
+          displayName: user.displayName || null,
+          photoURL: user.photoURL || null,
           role: 'user',
           createdAt: new Date().toISOString(),
           lastLoginAt: new Date().toISOString()
         };
-
-        const createResponse = await fetch(firestoreUrl, {
-          method: 'PATCH',
-          headers: {
-            'Authorization': `Bearer ${idToken}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            fields: {
-              uid: { stringValue: newUser.uid },
-              email: newUser.email ? { stringValue: newUser.email } : { nullValue: null },
-              displayName: newUser.displayName ? { stringValue: newUser.displayName } : { nullValue: null },
-              photoURL: newUser.photoURL ? { stringValue: newUser.photoURL } : { nullValue: null },
-              role: { stringValue: newUser.role },
-              createdAt: { timestampValue: newUser.createdAt },
-              lastLoginAt: { timestampValue: newUser.lastLoginAt }
-            }
-          })
-        });
-
-        if (!createResponse.ok) {
-          throw new Error(`Create user failed: ${await createResponse.text()}`);
-        }
+        await userRef.set(newUser);
         return res.json(newUser);
-      } else if (getResponse.ok) {
-        // Update last login
-        const updateResponse = await fetch(`${firestoreUrl}?updateMask.fieldPaths=lastLoginAt`, {
-          method: 'PATCH',
-          headers: {
-            'Authorization': `Bearer ${idToken}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            fields: {
-              lastLoginAt: { timestampValue: new Date().toISOString() }
-            }
-          })
-        });
-
-        if (!updateResponse.ok) {
-          throw new Error(`Update user failed: ${await updateResponse.text()}`);
-        }
-
-        const data = await getResponse.json();
-        const fields = data.fields;
-        return res.json({
-          uid: fields.uid?.stringValue,
-          email: fields.email?.stringValue || null,
-          displayName: fields.displayName?.stringValue || null,
-          photoURL: fields.photoURL?.stringValue || null,
-          role: fields.role?.stringValue || 'user',
-          createdAt: fields.createdAt?.timestampValue,
-          lastLoginAt: new Date().toISOString()
-        });
       } else {
-        throw new Error(`Get user failed: ${await getResponse.text()}`);
+        const now = new Date().toISOString();
+        await userRef.update({
+          lastLoginAt: now
+        });
+        const existingData = userDoc.data() || {};
+        return res.json({
+          uid: existingData.uid,
+          email: existingData.email || null,
+          displayName: existingData.displayName || null,
+          photoURL: existingData.photoURL || null,
+          role: existingData.role || 'user',
+          createdAt: existingData.createdAt,
+          lastLoginAt: now
+        });
       }
     } catch (error: any) {
       console.error('Sync user error:', error);
