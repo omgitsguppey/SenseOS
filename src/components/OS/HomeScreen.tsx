@@ -10,19 +10,20 @@ interface HomeScreenProps {
   onLaunchApp: (id: string) => void;
 }
 
+// ⚡ Bolt: Hoist static array computations outside render loop to prevent redundant operations during high-frequency animations
+const gridApps = apps.filter(app => !dockApps.includes(app.id));
+const ITEMS_PER_PAGE = 24;
+const pages: (typeof apps)[] = [];
+for (let i = 0; i < gridApps.length; i += ITEMS_PER_PAGE) {
+  pages.push(gridApps.slice(i, i + ITEMS_PER_PAGE));
+}
+const totalPages = Math.max(pages.length, 2); // Force at least 2 pages for UI
+const paginationArray = Array.from({ length: totalPages });
+
 export function HomeScreen({ onLaunchApp }: HomeScreenProps) {
-  const gridApps = apps.filter(app => !dockApps.includes(app.id));
-  
   const [currentPage, setCurrentPage] = useState(0);
   const [isSwiping, setIsSwiping] = useState(false);
   const swipeTimeout = useRef<NodeJS.Timeout | null>(null);
-
-  const ITEMS_PER_PAGE = 24;
-  const pages = [];
-  for (let i = 0; i < gridApps.length; i += ITEMS_PER_PAGE) {
-    pages.push(gridApps.slice(i, i + ITEMS_PER_PAGE));
-  }
-  const totalPages = Math.max(pages.length, 2); // Force at least 2 pages for UI
 
   const handleDragStart = () => {
     setIsSwiping(true);
@@ -63,7 +64,7 @@ export function HomeScreen({ onLaunchApp }: HomeScreenProps) {
           animate={{ x: `-${currentPage * 100}%` }}
           transition={{ type: "spring", stiffness: 300, damping: 30 }}
         >
-          {Array.from({ length: totalPages }).map((_, pageIndex) => (
+          {paginationArray.map((_, pageIndex) => (
             <div key={pageIndex} className="w-full h-full flex-shrink-0 px-5">
               <div className="grid grid-cols-4 gap-x-2 gap-y-6 justify-items-center max-w-[390px] mx-auto content-start h-full">
                 {pages[pageIndex]?.map(app => (
@@ -99,7 +100,7 @@ export function HomeScreen({ onLaunchApp }: HomeScreenProps) {
                 transition={{ duration: 0.15 }}
                 className="flex space-x-2 items-center h-full"
               >
-                {Array.from({ length: totalPages }).map((_, i) => (
+                {paginationArray.map((_, i) => (
                   <div key={i} className={`w-1.5 h-1.5 rounded-full transition-colors duration-300 ${i === currentPage ? 'bg-white' : 'bg-white/40'}`} />
                 ))}
               </motion.div>
