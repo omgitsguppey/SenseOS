@@ -1,3 +1,6 @@
 ## 2026-04-04 - Granular Zustand Subscriptions
 **Learning:** Destructuring entire Zustand stores (e.g. `const { processes } = useOSStore()`) causes unnecessary application-wide React re-renders on ANY state change, degrading UI performance during rapid state updates. Early bailouts returning the `state` reference itself in setter callbacks prevent listeners from firing when no updates occurred.
 **Action:** Always use targeted atomic selectors (e.g. `useOSStore(state => state.processes)`) and ensure mutative actions return the existing state if the mutation logic yields a no-op result.
+## 2023-10-27 - Backend Postgres N+1 Insertion Bottleneck
+**Learning:** Sequential, individual row inserts (N+1 queries) inside loops over large arrays (like telemetry data flushes) create massive network and database overhead due to numerous round-trips. Bulk inserts are highly constrained by PostgreSQL's parameter limit (65,535).
+**Action:** When handling large batch insertions into PostgreSQL, always replace N+1 query loops with chunked `INSERT INTO ... VALUES (...)` logic. Map arrays into flattened placeholders keeping chunk sizes under strict bounds (e.g., 500 records) to safely maximize throughput while respecting hard parameter limits.
