@@ -1,13 +1,14 @@
 import React from 'react';
 import { AppIcon } from './AppIcon';
-import { apps, dockApps } from '../../data/apps';
+import { dockApps, appsById } from '../../data/apps';
 
 interface DockProps {
   onLaunchApp: (id: string) => void;
 }
 
 export function Dock({ onLaunchApp }: DockProps) {
-  const dockItems = dockApps.map(id => apps.find(a => a.id === id)!).filter(Boolean);
+  // ⚡ Bolt: Replaced O(N) apps.find() with O(1) appsById object lookup
+  const dockItems = dockApps.map(id => appsById[id]).filter(Boolean);
 
   return (
     <div className="absolute bottom-5 left-4 right-4 z-40 max-w-[420px] mx-auto">
