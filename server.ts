@@ -531,89 +531,45 @@ async function startServer() {
   app.post('/api/users/sync', async (req, res) => {
     try {
       const idToken = req.headers.authorization?.split('Bearer ')[1];
-      const { user, projectId } = req.body;
+      const { user } = req.body;
       
-      if (!idToken || !user || !projectId) {
+      if (!idToken || !user || !user.uid) {
         return res.status(400).json({ error: 'Missing required parameters' });
       }
 
-      const dbPath = dbId === '(default)' ? '(default)' : dbId;
-      const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/${dbPath}/documents/users/${user.uid}`;
-      
-      // Try to get the user
-      const getResponse = await fetch(firestoreUrl, {
-        headers: {
-          'Authorization': `Bearer ${idToken}`
-        }
-      });
+      const decodedToken = await getAuth().verifyIdToken(idToken);
+      if (decodedToken.uid !== user.uid) {
+        return res.status(403).json({ error: 'Unauthorized: User ID mismatch' });
+      }
 
-      if (getResponse.status === 404) {
+      const userRef = db.collection('users').doc(user.uid);
+      const userDoc = await userRef.get();
+
+      if (!userDoc.exists) {
         // Create new user
         const newUser = {
           uid: user.uid,
-          email: user.email,
-          displayName: user.displayName,
-          photoURL: user.photoURL,
+          email: user.email || null,
+          displayName: user.displayName || null,
+          photoURL: user.photoURL || null,
           role: 'user',
           createdAt: new Date().toISOString(),
           lastLoginAt: new Date().toISOString()
         };
 
-        const createResponse = await fetch(firestoreUrl, {
-          method: 'PATCH',
-          headers: {
-            'Authorization': `Bearer ${idToken}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            fields: {
-              uid: { stringValue: newUser.uid },
-              email: newUser.email ? { stringValue: newUser.email } : { nullValue: null },
-              displayName: newUser.displayName ? { stringValue: newUser.displayName } : { nullValue: null },
-              photoURL: newUser.photoURL ? { stringValue: newUser.photoURL } : { nullValue: null },
-              role: { stringValue: newUser.role },
-              createdAt: { timestampValue: newUser.createdAt },
-              lastLoginAt: { timestampValue: newUser.lastLoginAt }
-            }
-          })
-        });
-
-        if (!createResponse.ok) {
-          throw new Error(`Create user failed: ${await createResponse.text()}`);
-        }
+        await userRef.set(newUser);
         return res.json(newUser);
-      } else if (getResponse.ok) {
+      } else {
         // Update last login
-        const updateResponse = await fetch(`${firestoreUrl}?updateMask.fieldPaths=lastLoginAt`, {
-          method: 'PATCH',
-          headers: {
-            'Authorization': `Bearer ${idToken}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            fields: {
-              lastLoginAt: { timestampValue: new Date().toISOString() }
-            }
-          })
-        });
-
-        if (!updateResponse.ok) {
-          throw new Error(`Update user failed: ${await updateResponse.text()}`);
-        }
-
-        const data = await getResponse.json();
-        const fields = data.fields;
-        return res.json({
-          uid: fields.uid?.stringValue,
-          email: fields.email?.stringValue || null,
-          displayName: fields.displayName?.stringValue || null,
-          photoURL: fields.photoURL?.stringValue || null,
-          role: fields.role?.stringValue || 'user',
-          createdAt: fields.createdAt?.timestampValue,
+        await userRef.update({
           lastLoginAt: new Date().toISOString()
         });
-      } else {
-        throw new Error(`Get user failed: ${await getResponse.text()}`);
+
+        const userData = userDoc.data();
+        return res.json({
+          ...userData,
+          lastLoginAt: new Date().toISOString()
+        });
       }
     } catch (error: any) {
       console.error('Sync user error:', error);
@@ -626,43 +582,25 @@ async function startServer() {
     try {
       const idToken = req.headers.authorization?.split('Bearer ')[1];
       const { uid, type } = req.params;
-      const projectId = req.query.projectId as string;
       
-      if (!idToken || !uid || !type || !projectId) {
+      if (!idToken || !uid || !type) {
         return res.status(400).json({ error: 'Missing required parameters' });
       }
 
-      const collection = type === 'privacy' ? 'privacy_consent' : 'preferences';
-      const dbPath = dbId === '(default)' ? '(default)' : dbId;
-      const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/${dbPath}/documents/users/${uid}/${collection}/current`;
-      
-      const response = await fetch(firestoreUrl, {
-        headers: {
-          'Authorization': `Bearer ${idToken}`
-        }
-      });
+      const decodedToken = await getAuth().verifyIdToken(idToken);
+      if (decodedToken.uid !== uid) {
+        return res.status(403).json({ error: 'Unauthorized: User ID mismatch' });
+      }
 
-      if (response.status === 404) {
+      const collection = type === 'privacy' ? 'privacy_consent' : 'preferences';
+      const docRef = db.collection('users').doc(uid).collection(collection).doc('current');
+      
+      const docSnap = await docRef.get();
+      if (!docSnap.exists) {
         return res.json(null);
       }
 
-      if (!response.ok) {
-        throw new Error(`Get settings failed: ${await response.text()}`);
-      }
-
-      const data = await response.json();
-      
-      // Basic parsing
-      const fields = data.fields;
-      const result: any = {};
-      for (const [key, value] of Object.entries(fields)) {
-        const val = value as any;
-        if ('booleanValue' in val) result[key] = val.booleanValue;
-        else if ('stringValue' in val) result[key] = val.stringValue;
-        else if ('timestampValue' in val) result[key] = val.timestampValue;
-      }
-      
-      res.json(result);
+      res.json(docSnap.data());
     } catch (error: any) {
       console.error('Get settings error:', error);
       res.status(500).json({ error: 'Internal server error' });
@@ -674,42 +612,26 @@ async function startServer() {
     try {
       const idToken = req.headers.authorization?.split('Bearer ')[1];
       const { uid, type } = req.params;
-      const { updates, projectId } = req.body;
+      const { updates } = req.body;
       
-      if (!idToken || !uid || !type || !updates || !projectId) {
+      if (!idToken || !uid || !type || !updates) {
         return res.status(400).json({ error: 'Missing required parameters' });
       }
 
+      const decodedToken = await getAuth().verifyIdToken(idToken);
+      if (decodedToken.uid !== uid) {
+        return res.status(403).json({ error: 'Unauthorized: User ID mismatch' });
+      }
+
       const collection = type === 'privacy' ? 'privacy_consent' : 'preferences';
-      const dbPath = dbId === '(default)' ? '(default)' : dbId;
-      const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/${dbPath}/documents/users/${uid}/${collection}/current`;
-      
-      // Convert updates to Firestore format
-      const fields: any = {};
-      const updateMask: string[] = [];
-      
-      for (const [key, value] of Object.entries(updates)) {
-        updateMask.push(`updateMask.fieldPaths=${key}`);
-        if (typeof value === 'boolean') fields[key] = { booleanValue: value };
-        else if (typeof value === 'string') fields[key] = { stringValue: value };
-      }
-      
-      // Always update timestamp
-      updateMask.push(`updateMask.fieldPaths=updatedAt`);
-      fields.updatedAt = { timestampValue: new Date().toISOString() };
+      const docRef = db.collection('users').doc(uid).collection(collection).doc('current');
 
-      const response = await fetch(`${firestoreUrl}?${updateMask.join('&')}`, {
-        method: 'PATCH',
-        headers: {
-          'Authorization': `Bearer ${idToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ fields })
-      });
+      const payload = {
+        ...updates,
+        updatedAt: new Date().toISOString()
+      };
 
-      if (!response.ok) {
-        throw new Error(`Update settings failed: ${await response.text()}`);
-      }
+      await docRef.set(payload, { merge: true });
 
       res.json({ success: true });
     } catch (error: any) {
