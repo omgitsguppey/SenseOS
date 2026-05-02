@@ -5,14 +5,15 @@ import { Dock } from './Dock';
 import { apps, dockApps } from '../../data/apps';
 import { motion, AnimatePresence, PanInfo } from 'motion/react';
 
+// ⚡ Bolt: Hoisted static array derivation outside of component to prevent redundant allocation on every render
+const gridApps = apps.filter(app => !dockApps.includes(app.id));
+
 interface HomeScreenProps {
   key?: React.Key;
   onLaunchApp: (id: string) => void;
 }
 
 export function HomeScreen({ onLaunchApp }: HomeScreenProps) {
-  const gridApps = apps.filter(app => !dockApps.includes(app.id));
-  
   const [currentPage, setCurrentPage] = useState(0);
   const [isSwiping, setIsSwiping] = useState(false);
   const swipeTimeout = useRef<NodeJS.Timeout | null>(null);
