@@ -59,11 +59,21 @@ export function SettingsRow({ icon, iconBg = 'bg-blue-500', label, value, onClic
     }
   };
 
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (isClickable && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      handleClick();
+    }
+  };
+
   return (
     <motion.div
+      role={isClickable ? "button" : undefined}
+      tabIndex={isClickable ? 0 : undefined}
+      onKeyDown={handleKeyDown}
       whileTap={isClickable ? { backgroundColor: 'rgba(255,255,255,0.1)' } : {}}
       onClick={handleClick}
-      className={`flex items-center min-h-[44px] px-4 py-2.5 ${isClickable ? 'cursor-pointer' : ''}`}
+      className={`flex items-center min-h-[44px] px-4 py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset ${isClickable ? 'cursor-pointer' : ''}`}
     >
       {icon && (
         <div className={`w-[28px] h-[28px] rounded-[6px] ${iconBg} flex items-center justify-center mr-4 flex-shrink-0`}>
@@ -110,8 +120,11 @@ export function SettingsToggle({ icon, iconBg, label, checked, onChange }: Setti
         {label}
       </div>
       <button
+        role="switch"
+        aria-checked={checked}
+        aria-label={label}
         onClick={handleToggle}
-        className={`w-[51px] h-[31px] rounded-full p-[2px] transition-colors duration-300 ease-in-out ml-2 ${
+        className={`w-[51px] h-[31px] rounded-full p-[2px] transition-colors duration-300 ease-in-out ml-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 focus-visible:ring-offset-[#1C1C1E] ${
           checked ? 'bg-[#34C759]' : 'bg-[#39393D]'
         }`}
       >
