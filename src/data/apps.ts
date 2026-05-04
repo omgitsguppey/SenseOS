@@ -41,3 +41,9 @@ export const apps = [
 ];
 
 export const dockApps = ['app-store', 'operator', 'passwords', 'settings'];
+
+// ⚡ Bolt: $O(1)$ lookups for high-frequency renders
+export const appsById = apps.reduce((acc, app) => {
+  acc[app.id] = app;
+  return acc;
+}, {} as Record<string, typeof apps[0]>);

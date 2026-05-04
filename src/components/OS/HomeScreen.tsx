@@ -10,19 +10,20 @@ interface HomeScreenProps {
   onLaunchApp: (id: string) => void;
 }
 
+// ⚡ Bolt: Hoist static array derivations completely outside of React component function.
+// Computes once on module load, eliminating redundant array allocations during high-frequency renders (like swiping)
+const gridApps = apps.filter(app => !dockApps.includes(app.id));
+const ITEMS_PER_PAGE = 24;
+const pages = [];
+for (let i = 0; i < gridApps.length; i += ITEMS_PER_PAGE) {
+  pages.push(gridApps.slice(i, i + ITEMS_PER_PAGE));
+}
+const totalPages = Math.max(pages.length, 2); // Force at least 2 pages for UI
+
 export function HomeScreen({ onLaunchApp }: HomeScreenProps) {
-  const gridApps = apps.filter(app => !dockApps.includes(app.id));
-  
   const [currentPage, setCurrentPage] = useState(0);
   const [isSwiping, setIsSwiping] = useState(false);
   const swipeTimeout = useRef<NodeJS.Timeout | null>(null);
-
-  const ITEMS_PER_PAGE = 24;
-  const pages = [];
-  for (let i = 0; i < gridApps.length; i += ITEMS_PER_PAGE) {
-    pages.push(gridApps.slice(i, i + ITEMS_PER_PAGE));
-  }
-  const totalPages = Math.max(pages.length, 2); // Force at least 2 pages for UI
 
   const handleDragStart = () => {
     setIsSwiping(true);
