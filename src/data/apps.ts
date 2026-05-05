@@ -41,3 +41,6 @@ export const apps = [
 ];
 
 export const dockApps = ['app-store', 'operator', 'passwords', 'settings'];
+
+// ⚡ Bolt: Derived O(1) lookup map for apps by ID to eliminate O(N) Array.find calls during rendering
+export const appsById = Object.fromEntries(apps.map(app => [app.id, app]));
