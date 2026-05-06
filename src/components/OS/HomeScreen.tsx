@@ -10,9 +10,10 @@ interface HomeScreenProps {
   onLaunchApp: (id: string) => void;
 }
 
+// ⚡ Bolt: Hoist static array derivation outside render to avoid O(N) filtering on every render
+const gridApps = apps.filter(app => !dockApps.includes(app.id));
+
 export function HomeScreen({ onLaunchApp }: HomeScreenProps) {
-  const gridApps = apps.filter(app => !dockApps.includes(app.id));
-  
   const [currentPage, setCurrentPage] = useState(0);
   const [isSwiping, setIsSwiping] = useState(false);
   const swipeTimeout = useRef<NodeJS.Timeout | null>(null);
