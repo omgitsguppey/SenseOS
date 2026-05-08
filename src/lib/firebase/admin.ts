@@ -121,14 +121,13 @@ export async function updateUserRole(userId: string, newRole: 'admin' | 'creator
     const token = idToken || await auth.currentUser?.getIdToken();
     if (!token) throw new Error('Not authenticated');
 
-    const projectId = firebaseConfig.projectId;
     const response = await fetch(`/api/admin/users/${userId}/role`, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${token}`,
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify({ role: newRole, projectId })
+      body: JSON.stringify({ role: newRole })
     });
 
     if (!response.ok) {
