@@ -41,3 +41,6 @@ export const apps = [
 ];
 
 export const dockApps = ['app-store', 'operator', 'passwords', 'settings'];
+
+// ⚡ Bolt: Export O(1) lookup table to avoid O(N) array searching during frequent component renders
+export const appsById: Record<string, typeof apps[0]> = Object.fromEntries(apps.map(app => [app.id, app]));
