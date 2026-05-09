@@ -135,6 +135,17 @@ async function startServer() {
   // Phase 10: Apple iOS Multi-Daemon Telemetry Sync Engine
   app.post('/api/telemetry/flush', globalLimiter, async (req, res) => {
     try {
+      const idToken = req.headers.authorization?.split('Bearer ')[1];
+      if (!idToken) {
+        return res.status(401).json({ error: 'Unauthorized: Missing authentication token' });
+      }
+
+      try {
+        await getAuth().verifyIdToken(idToken);
+      } catch (authError) {
+        return res.status(401).json({ error: 'Unauthorized: Invalid authentication token' });
+      }
+
       const { events, metrics } = req.body;
       
       const hasEvents = Array.isArray(events) && events.length > 0;
@@ -771,6 +782,17 @@ async function startServer() {
   // API route to flush telemetry events
   app.post('/api/telemetry/flush', async (req, res) => {
     try {
+      const idToken = req.headers.authorization?.split('Bearer ')[1];
+      if (!idToken) {
+        return res.status(401).json({ error: 'Unauthorized: Missing authentication token' });
+      }
+
+      try {
+        await getAuth().verifyIdToken(idToken);
+      } catch (authError) {
+        return res.status(401).json({ error: 'Unauthorized: Invalid authentication token' });
+      }
+
       const { events, projectId } = req.body;
       
       if (!events || !projectId || !Array.isArray(events) || events.length === 0) {
@@ -814,19 +836,10 @@ async function startServer() {
         };
       });
 
-      // Note: We don't require an ID token here because telemetry might be sent by anonymous users.
-      // In a real app, you might want to secure this endpoint or use a service account.
-      // For now, we'll use the REST API without auth, which requires the collection to be writable by anyone,
-      // OR we can just skip saving to Firestore if there's no auth, but telemetry is often public-write.
-      // Actually, if we use the REST API without an ID token, it will act as an unauthenticated user.
-      // Let's see if we can get the ID token from the header.
-      const idToken = req.headers.authorization?.split('Bearer ')[1];
       const headers: any = {
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${idToken}`
       };
-      if (idToken) {
-        headers['Authorization'] = `Bearer ${idToken}`;
-      }
 
       const response = await fetch(firestoreUrl, {
         method: 'POST',
