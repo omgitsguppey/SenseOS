@@ -42,6 +42,7 @@ export function SettingsApp({ onClose }: SettingsAppProps) {
       {/* Settings Header - Proper OS-level navigation */}
       <div className="h-14 flex items-center px-2 border-b border-white/10 bg-[#1C1C1E]/80 backdrop-blur-2xl z-20 shrink-0">
         <button 
+          aria-label={currentRoute === 'home' ? "Close settings" : "Go back"}
           onClick={currentRoute === 'home' ? onClose : goBack}
           className="flex items-center text-blue-500 hover:text-blue-400 transition-colors px-2 py-1 rounded-lg active:opacity-70"
         >
