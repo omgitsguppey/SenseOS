@@ -159,6 +159,7 @@ export function PhotosApp({ onClose }: PhotosAppProps) {
         {/* Left Side: Back / Home */}
         <div className="flex items-center space-x-4 pointer-events-auto w-full">
           <button 
+            aria-label="Go home"
             onClick={onClose}
             className="flex items-center text-blue-500 hover:text-blue-400 transition-colors py-1 rounded-lg active:opacity-70 flex-shrink-0"
           >
@@ -184,6 +185,7 @@ export function PhotosApp({ onClose }: PhotosAppProps) {
             />
             {searchQuery && (
               <button 
+                aria-label="Clear search"
                 onClick={() => setSearchQuery('')}
                 className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 bg-white/20 hover:bg-white/30 rounded-full transition-colors"
                >
@@ -196,12 +198,13 @@ export function PhotosApp({ onClose }: PhotosAppProps) {
         {/* Right Side: Account & Upload Actions */}
         <div className="flex items-center space-x-3 pointer-events-auto ml-2 flex-shrink-0">
           {user && (
-            <label className="bg-zinc-800/80 p-2.5 rounded-full cursor-pointer hover:bg-zinc-700/80 transition-colors backdrop-blur-xl active:scale-95 text-blue-400 shadow-sm">
+            <label className="bg-zinc-800/80 p-2.5 rounded-full cursor-pointer hover:bg-zinc-700/80 transition-colors backdrop-blur-xl active:scale-95 text-blue-400 shadow-sm focus-within:ring-2 focus-within:ring-blue-500 focus-within:outline-none">
               <Plus className="w-5 h-5" strokeWidth={2.5}/>
-              <input type="file" accept="image/*,video/*" multiple className="hidden" ref={fileInputRef} onChange={handleFileUpload} />
+              <input aria-label="Upload media" type="file" accept="image/*,video/*" multiple className="sr-only" ref={fileInputRef} onChange={handleFileUpload} />
             </label>
           )}
           <button 
+            aria-label="More options"
             onClick={() => setShowOptionsModal(true)}
             className="bg-zinc-800/80 p-2.5 rounded-full cursor-pointer hover:bg-zinc-700/80 transition-colors backdrop-blur-xl active:scale-95 text-zinc-300 shadow-sm"
           >
