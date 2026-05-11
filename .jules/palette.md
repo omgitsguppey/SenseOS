@@ -1,0 +1,3 @@
+## 2025-05-11 - File Input Accessibility
+**Learning:** Using `className="hidden"` (or `display: none`) on `<input type="file">` removes the element from the accessibility tree, breaking keyboard navigation and screen reader support for file uploads.
+**Action:** Always visually hide file inputs using `className="sr-only"` instead of `hidden`. Additionally, apply `focus-within` styling (e.g., `focus-within:ring-2`) to the input's parent wrapping element (like a `<label>`) to preserve clear visible feedback when the hidden input receives keyboard focus. Ensure the input has an appropriate `aria-label` since the visual trigger is often just an icon.
