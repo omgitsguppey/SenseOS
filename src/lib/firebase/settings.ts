@@ -46,8 +46,7 @@ export async function syncPrivacyConsent(uid: string, idToken?: string): Promise
     const token = idToken || await getAuthToken();
     if (!token) throw new Error('Not authenticated');
 
-    const projectId = firebaseConfig.projectId;
-    const response = await fetch(`/api/settings/${uid}/privacy?projectId=${projectId}`, {
+    const response = await fetch(`/api/settings/${uid}/privacy`, {
       headers: {
         'Authorization': `Bearer ${token}`
       }
@@ -74,14 +73,13 @@ export async function updatePrivacyConsent(uid: string, updates: Partial<Privacy
     const token = idToken || await getAuthToken();
     if (!token) throw new Error('Not authenticated');
 
-    const projectId = firebaseConfig.projectId;
     const response = await fetch(`/api/settings/${uid}/privacy`, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${token}`,
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify({ updates, projectId })
+      body: JSON.stringify({ updates })
     });
 
     if (!response.ok) {
@@ -98,8 +96,7 @@ export async function syncAppPreferences(uid: string, idToken?: string): Promise
     const token = idToken || await getAuthToken();
     if (!token) throw new Error('Not authenticated');
 
-    const projectId = firebaseConfig.projectId;
-    const response = await fetch(`/api/settings/${uid}/preferences?projectId=${projectId}`, {
+    const response = await fetch(`/api/settings/${uid}/preferences`, {
       headers: {
         'Authorization': `Bearer ${token}`
       }
@@ -126,14 +123,13 @@ export async function updateAppPreferences(uid: string, updates: Partial<AppPref
     const token = idToken || await getAuthToken();
     if (!token) throw new Error('Not authenticated');
 
-    const projectId = firebaseConfig.projectId;
     const response = await fetch(`/api/settings/${uid}/preferences`, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${token}`,
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify({ updates, projectId })
+      body: JSON.stringify({ updates })
     });
 
     if (!response.ok) {
