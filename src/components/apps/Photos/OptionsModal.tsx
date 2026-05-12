@@ -43,7 +43,8 @@ export const OptionsModal: React.FC<OptionsModalProps> = ({
                 <button
                   onClick={() => setGridColumns(Math.min(5, gridColumns + 1))}
                   disabled={gridColumns >= 5}
-                  className="p-1.5 rounded-full hover:bg-zinc-700 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
+                  aria-label="Zoom out grid"
+                  className="p-1.5 rounded-full hover:bg-zinc-700 disabled:opacity-30 disabled:hover:bg-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
                 >
                   <ZoomOut className="w-4 h-4" />
                 </button>
@@ -51,7 +52,8 @@ export const OptionsModal: React.FC<OptionsModalProps> = ({
                 <button
                   onClick={() => setGridColumns(Math.max(1, gridColumns - 1))}
                   disabled={gridColumns <= 1}
-                  className="p-1.5 rounded-full hover:bg-zinc-700 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
+                  aria-label="Zoom in grid"
+                  className="p-1.5 rounded-full hover:bg-zinc-700 disabled:opacity-30 disabled:hover:bg-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
                 >
                   <ZoomIn className="w-4 h-4" />
                 </button>
