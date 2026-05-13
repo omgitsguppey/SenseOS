@@ -10,8 +10,10 @@ interface HomeScreenProps {
   onLaunchApp: (id: string) => void;
 }
 
+// ⚡ Bolt: Hoist static array derivation out of render loop
+const gridApps = apps.filter(app => !dockApps.includes(app.id));
+
 export function HomeScreen({ onLaunchApp }: HomeScreenProps) {
-  const gridApps = apps.filter(app => !dockApps.includes(app.id));
   
   const [currentPage, setCurrentPage] = useState(0);
   const [isSwiping, setIsSwiping] = useState(false);
