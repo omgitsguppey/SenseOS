@@ -1,3 +1,3 @@
-## 2026-04-04 - Granular Zustand Subscriptions
-**Learning:** Destructuring entire Zustand stores (e.g. `const { processes } = useOSStore()`) causes unnecessary application-wide React re-renders on ANY state change, degrading UI performance during rapid state updates. Early bailouts returning the `state` reference itself in setter callbacks prevent listeners from firing when no updates occurred.
-**Action:** Always use targeted atomic selectors (e.g. `useOSStore(state => state.processes)`) and ensure mutative actions return the existing state if the mutation logic yields a no-op result.
+## 2026-05-17 - O(1) App Lookups Replace Array Iteration
+**Learning:** High-frequency rendering components like `AppWindow` and `Dock` were performing O(N) array searches (`apps.find()`) on every render cycle. While the `apps` array is currently small (~18 items), replacing these operations with an O(1) object lookup via a pre-computed `appsById` dictionary yields measurable, albeit micro, rendering speed improvements and scales cleanly without sacrificing readability.
+**Action:** When working with static, constant data arrays that are repeatedly queried by ID during UI renders, always compute a derived dictionary/record outside of the component lifecycle (e.g., in the data file itself) and use O(1) property lookups instead of $O(N)$ array iteration methods like `.find()`.
