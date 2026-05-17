@@ -45,7 +45,7 @@ export const useOSStore = create<OSState>((set, get) => ({
       });
     } else {
       // Spawn new process
-      const pid = `pid_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+      const pid = `pid_${Date.now()}_${crypto.randomUUID()}`;
       const newProcess: Process = {
         pid,
         appId,

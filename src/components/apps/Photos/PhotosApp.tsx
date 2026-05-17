@@ -107,7 +107,7 @@ export function PhotosApp({ onClose }: PhotosAppProps) {
     setUploading(true);
     setErrors([]);
     
-    const newUploads = Array.from(files).map(f => ({ id: Math.random().toString(36).substring(2, 15), file: f }));
+    const newUploads = Array.from(files).map(f => ({ id: crypto.randomUUID(), file: f }));
     
     const initialProgress: Record<string, number> = {};
     newUploads.forEach(u => { initialProgress[u.id] = 0; });
