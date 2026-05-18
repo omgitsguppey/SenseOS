@@ -1,7 +1,7 @@
 import React from 'react';
 import { motion } from 'motion/react';
 import { ChevronLeft } from 'lucide-react';
-import { apps } from '../../data/apps';
+import { apps, appsById } from '../../data/apps';
 import { SettingsApp } from '../apps/Settings/SettingsApp';
 import { PhotosApp } from '../apps/Photos/PhotosApp';
 import { Process, useOSStore } from '../../store/os';
@@ -14,7 +14,8 @@ interface AppWindowProps {
 
 export function AppWindow({ process }: AppWindowProps) {
   const backgroundApp = useOSStore(state => state.backgroundApp);
-  const app = apps.find(a => a.id === process.appId);
+  // ⚡ Bolt: O(1) object lookup replaces O(N) array search for faster renders
+  const app = appsById[process.appId];
 
   // Phase 10: Biome AI Inter-App Stream Integration
   React.useEffect(() => {
