@@ -1,0 +1,3 @@
+## 2026-05-18 - Added Accessibility to Photos App Interactive Elements
+**Learning:** When using Framer Motion `<motion.div>` overlays inside the Photos app `OptionsModal`, standard tab navigation may bypass interactive zoom and filter buttons if `focus-visible:outline-none` isn't explicitly coupled with customized ring utilities. The `<input type="file">` must use `sr-only` rather than `hidden` for its parent `<label>` to receive programmatic keyboard focus events during screen reader navigation.
+**Action:** Always verify that Framer Motion dialog overlays do not inadvertently trap focus away from their nested child buttons. For custom styled file uploads, bind `focus-within:ring` styles to the wrapping `<label>` and apply `sr-only` instead of `hidden` to the input.
