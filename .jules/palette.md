@@ -1,0 +1,3 @@
+## 2024-05-19 - Improved Keyboard Accessibility in Photos Header
+**Learning:** Icon-only interactive elements in absolute/fixed overlaid headers (like iOS style navigation) frequently lack intrinsic `aria-label` descriptors and visual focus states, causing silent screen reader navigation and keyboard navigation trapping for users.
+**Action:** Add `aria-label` to any icon-only button and use `focus-visible:ring-2` for simple buttons. For complex interactive wrappers like `<label>` around file inputs, use `sr-only` on the input and `focus-within` on the label to retain focusability while masking the default input style.
