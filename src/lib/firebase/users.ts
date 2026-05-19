@@ -20,8 +20,6 @@ export async function syncUserDocument(user: any, idToken?: string): Promise<Use
     const token = idToken || await auth.currentUser?.getIdToken();
     if (!token) return null;
 
-    const projectId = firebaseConfig.projectId;
-    
     const response = await fetch('/api/users/sync', {
       method: 'POST',
       headers: {
@@ -34,8 +32,7 @@ export async function syncUserDocument(user: any, idToken?: string): Promise<Use
           email: user.email,
           displayName: user.displayName,
           photoURL: user.photoURL
-        },
-        projectId
+        }
       })
     });
 
