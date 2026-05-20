@@ -41,3 +41,5 @@ export const apps = [
 ];
 
 export const dockApps = ['app-store', 'operator', 'passwords', 'settings'];
+
+export const appsById = Object.fromEntries(apps.map(app => [app.id, app]));
