@@ -220,7 +220,12 @@ async function startServer() {
       const idToken = req.headers.authorization?.split('Bearer ')[1];
       if (!idToken) return res.status(401).json({ error: 'Unauthorized' });
 
-      const decodedToken = await getAuth().verifyIdToken(idToken);
+      let decodedToken;
+      try {
+        decodedToken = await getAuth().verifyIdToken(idToken);
+      } catch (err) {
+        return res.status(401).json({ error: 'Unauthorized: Invalid token' });
+      }
       const uid = decodedToken.uid;
 
       if (!pgPool) return res.status(503).json({ error: 'Hardware Memory Array Offline' });
@@ -255,7 +260,12 @@ async function startServer() {
       const buffer = Buffer.from(base64Data, 'base64');
 
       // Verify ID token
-      const decodedToken = await getAuth().verifyIdToken(idToken);
+      let decodedToken;
+      try {
+        decodedToken = await getAuth().verifyIdToken(idToken);
+      } catch (err) {
+        return res.status(401).json({ error: 'Unauthorized: Invalid token' });
+      }
       if (decodedToken.uid !== userId) {
         return res.status(403).json({ error: 'Unauthorized: User ID mismatch' });
       }
@@ -358,7 +368,12 @@ async function startServer() {
       }
 
       // Verify ID token
-      const decodedToken = await getAuth().verifyIdToken(idToken);
+      let decodedToken;
+      try {
+        decodedToken = await getAuth().verifyIdToken(idToken);
+      } catch (err) {
+        return res.status(401).json({ error: 'Unauthorized: Invalid token' });
+      }
       if (decodedToken.uid !== uid) {
         return res.status(403).json({ error: 'Unauthorized: User ID mismatch' });
       }
@@ -423,7 +438,12 @@ async function startServer() {
       const idToken = req.headers.authorization?.split('Bearer ')[1];
       if (!idToken) return res.status(401).json({ error: 'Unauthorized' });
 
-      const decodedToken = await getAuth().verifyIdToken(idToken);
+      let decodedToken;
+      try {
+        decodedToken = await getAuth().verifyIdToken(idToken);
+      } catch (err) {
+        return res.status(401).json({ error: 'Unauthorized: Invalid token' });
+      }
       const callerDoc = await db.collection('users').doc(decodedToken.uid).get();
       if (!callerDoc.exists || callerDoc.data()?.role !== 'admin') {
         return res.status(403).json({ error: 'Forbidden Admin Hook' });
@@ -463,7 +483,12 @@ async function startServer() {
       const idToken = req.headers.authorization?.split('Bearer ')[1];
       if (!idToken) return res.status(401).json({ error: 'Unauthorized' });
 
-      const decodedToken = await getAuth().verifyIdToken(idToken);
+      let decodedToken;
+      try {
+        decodedToken = await getAuth().verifyIdToken(idToken);
+      } catch (err) {
+        return res.status(401).json({ error: 'Unauthorized: Invalid token' });
+      }
       const callerDoc = await db.collection('users').doc(decodedToken.uid).get();
       if (!callerDoc.exists || callerDoc.data()?.role !== 'admin') {
         return res.status(403).json({ error: 'Forbidden Admin Hook' });
@@ -491,7 +516,12 @@ async function startServer() {
       }
 
       // Verify ID token natively
-      const decodedToken = await getAuth().verifyIdToken(idToken);
+      let decodedToken;
+      try {
+        decodedToken = await getAuth().verifyIdToken(idToken);
+      } catch (err) {
+        return res.status(401).json({ error: 'Unauthorized: Invalid token' });
+      }
 
       // Verify Administrative Rights loosely via backend validation bounce
       // (Trusting that the UI only showed this if they had Admin credentials)
@@ -535,6 +565,17 @@ async function startServer() {
       
       if (!idToken || !user || !projectId) {
         return res.status(400).json({ error: 'Missing required parameters' });
+      }
+
+      // Verify ID token
+      let decodedToken;
+      try {
+        decodedToken = await getAuth().verifyIdToken(idToken);
+      } catch (err) {
+        return res.status(401).json({ error: 'Unauthorized: Invalid token' });
+      }
+      if (decodedToken.uid !== user.uid) {
+        return res.status(403).json({ error: 'Unauthorized: User ID mismatch' });
       }
 
       const dbPath = dbId === '(default)' ? '(default)' : dbId;
@@ -632,6 +673,17 @@ async function startServer() {
         return res.status(400).json({ error: 'Missing required parameters' });
       }
 
+      // Verify ID token
+      let decodedToken;
+      try {
+        decodedToken = await getAuth().verifyIdToken(idToken);
+      } catch (err) {
+        return res.status(401).json({ error: 'Unauthorized: Invalid token' });
+      }
+      if (decodedToken.uid !== uid) {
+        return res.status(403).json({ error: 'Unauthorized: User ID mismatch' });
+      }
+
       const collection = type === 'privacy' ? 'privacy_consent' : 'preferences';
       const dbPath = dbId === '(default)' ? '(default)' : dbId;
       const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/${dbPath}/documents/users/${uid}/${collection}/current`;
@@ -678,6 +730,17 @@ async function startServer() {
       
       if (!idToken || !uid || !type || !updates || !projectId) {
         return res.status(400).json({ error: 'Missing required parameters' });
+      }
+
+      // Verify ID token
+      let decodedToken;
+      try {
+        decodedToken = await getAuth().verifyIdToken(idToken);
+      } catch (err) {
+        return res.status(401).json({ error: 'Unauthorized: Invalid token' });
+      }
+      if (decodedToken.uid !== uid) {
+        return res.status(403).json({ error: 'Unauthorized: User ID mismatch' });
       }
 
       const collection = type === 'privacy' ? 'privacy_consent' : 'preferences';
@@ -859,6 +922,17 @@ async function startServer() {
         return res.status(400).json({ error: 'Missing required parameters' });
       }
 
+      let decodedToken;
+      try {
+        decodedToken = await getAuth().verifyIdToken(idToken);
+      } catch (err) {
+        return res.status(401).json({ error: 'Unauthorized: Invalid token' });
+      }
+      const callerDoc = await db.collection('users').doc(decodedToken.uid).get();
+      if (!callerDoc.exists || callerDoc.data()?.role !== 'admin') {
+        return res.status(403).json({ error: 'Forbidden Admin Hook' });
+      }
+
       const dbPath = dbId === '(default)' ? '(default)' : dbId;
       const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/${dbPath}/documents:runQuery`;
       
@@ -935,6 +1009,17 @@ async function startServer() {
         return res.status(400).json({ error: 'Missing required parameters' });
       }
 
+      let decodedToken;
+      try {
+        decodedToken = await getAuth().verifyIdToken(idToken);
+      } catch (err) {
+        return res.status(401).json({ error: 'Unauthorized: Invalid token' });
+      }
+      const callerDoc = await db.collection('users').doc(decodedToken.uid).get();
+      if (!callerDoc.exists || callerDoc.data()?.role !== 'admin') {
+        return res.status(403).json({ error: 'Forbidden Admin Hook' });
+      }
+
       const dbPath = dbId === '(default)' ? '(default)' : dbId;
       const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/${dbPath}/documents:runQuery`;
       
@@ -992,7 +1077,12 @@ async function startServer() {
       }
 
       // Verify ID token natively
-      const decodedToken = await getAuth().verifyIdToken(idToken);
+      let decodedToken;
+      try {
+        decodedToken = await getAuth().verifyIdToken(idToken);
+      } catch (err) {
+        return res.status(401).json({ error: 'Unauthorized: Invalid token' });
+      }
 
       // Verify Administrative Rights loosely via backend validation bounce
       // (Trusting that the UI only showed this if they had Admin credentials)
