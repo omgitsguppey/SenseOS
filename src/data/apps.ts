@@ -40,4 +40,9 @@ export const apps = [
   { id: 'settings', name: 'Settings', icon: Settings, color: 'from-gray-500 to-gray-700', badge: 1 },
 ];
 
+export const appsById = apps.reduce((acc, app) => {
+  acc[app.id] = app;
+  return acc;
+}, {} as Record<string, typeof apps[number]>);
+
 export const dockApps = ['app-store', 'operator', 'passwords', 'settings'];
