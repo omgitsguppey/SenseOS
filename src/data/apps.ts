@@ -41,3 +41,9 @@ export const apps = [
 ];
 
 export const dockApps = ['app-store', 'operator', 'passwords', 'settings'];
+
+// ⚡ Bolt: Pre-computed mapping for O(1) app lookups during high-frequency render cycles
+export const appsById = apps.reduce((acc, app) => {
+  acc[app.id] = app;
+  return acc;
+}, {} as Record<string, typeof apps[0]>);
