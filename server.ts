@@ -154,45 +154,68 @@ async function startServer() {
       try {
         await client.query('BEGIN');
 
+        // Optimization: Replace N+1 queries with batched chunked INSERT queries to avoid connection overhead
         if (hasEvents) {
-          const insertQuery = `
-            INSERT INTO telemetry_events (
-              event_id, session_id, user_id, device_platform, app_module, event_name, event_params_json, created_at
-            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-            ON CONFLICT (event_id) DO NOTHING
-          `;
-          for (const ev of events) {
-            const params = [
-              ev.stream_id || ev.event_id,
-              ev.session_id,
-              ev.user_id || 'anonymous',
-              ev.device_platform,
-              ev.app_module,
-              ev.stream_type || ev.event_name,
-              JSON.stringify(ev.payload || ev.metadata || {}),
-              new Date(ev.utc_timestamp)
-            ];
+          const colsPerEvent = 8;
+          const chunkLimit = Math.floor(65535 / colsPerEvent);
+          for (let i = 0; i < events.length; i += chunkLimit) {
+            const chunk = events.slice(i, i + chunkLimit);
+            const valueStrings: string[] = [];
+            const params: any[] = [];
+            let paramIndex = 1;
+
+            for (const ev of chunk) {
+              valueStrings.push(`($${paramIndex++}, $${paramIndex++}, $${paramIndex++}, $${paramIndex++}, $${paramIndex++}, $${paramIndex++}, $${paramIndex++}, $${paramIndex++})`);
+              params.push(
+                ev.stream_id || ev.event_id,
+                ev.session_id,
+                ev.user_id || 'anonymous',
+                ev.device_platform,
+                ev.app_module,
+                ev.stream_type || ev.event_name,
+                JSON.stringify(ev.payload || ev.metadata || {}),
+                new Date(ev.utc_timestamp)
+              );
+            }
+
+            const insertQuery = `
+              INSERT INTO telemetry_events (
+                event_id, session_id, user_id, device_platform, app_module, event_name, event_params_json, created_at
+              ) VALUES ${valueStrings.join(', ')}
+              ON CONFLICT (event_id) DO NOTHING
+            `;
             await client.query(insertQuery, params);
           }
         }
 
         if (hasMetrics) {
-          const metricQuery = `
-            INSERT INTO metric_reports (
-              report_id, os_version, app_version, diagnostic_type, payload_data, start_date
-            ) VALUES ($1, $2, $3, $4, $5, $6)
-            ON CONFLICT (report_id) DO NOTHING
-          `;
-          for (const mx of metrics) {
-             const mxParams = [
-               mx.report_id, 
-               mx.os_version, 
-               mx.app_version, 
-               mx.diagnostic_type, 
-               JSON.stringify(mx.payload_data), 
-               new Date(mx.start_date)
-             ];
-             await client.query(metricQuery, mxParams);
+          const colsPerMetric = 6;
+          const chunkLimit = Math.floor(65535 / colsPerMetric);
+          for (let i = 0; i < metrics.length; i += chunkLimit) {
+            const chunk = metrics.slice(i, i + chunkLimit);
+            const valueStrings: string[] = [];
+            const params: any[] = [];
+            let paramIndex = 1;
+
+            for (const mx of chunk) {
+               valueStrings.push(`($${paramIndex++}, $${paramIndex++}, $${paramIndex++}, $${paramIndex++}, $${paramIndex++}, $${paramIndex++})`);
+               params.push(
+                 mx.report_id,
+                 mx.os_version,
+                 mx.app_version,
+                 mx.diagnostic_type,
+                 JSON.stringify(mx.payload_data),
+                 new Date(mx.start_date)
+               );
+            }
+
+            const metricQuery = `
+              INSERT INTO metric_reports (
+                report_id, os_version, app_version, diagnostic_type, payload_data, start_date
+              ) VALUES ${valueStrings.join(', ')}
+              ON CONFLICT (report_id) DO NOTHING
+            `;
+            await client.query(metricQuery, params);
           }
         }
 
