@@ -159,17 +159,19 @@ export function PhotosApp({ onClose }: PhotosAppProps) {
         {/* Left Side: Back / Home */}
         <div className="flex items-center space-x-4 pointer-events-auto w-full">
           <button 
+            aria-label="Go to Home"
             onClick={onClose}
-            className="flex items-center text-blue-500 hover:text-blue-400 transition-colors py-1 rounded-lg active:opacity-70 flex-shrink-0"
+            className="flex items-center text-blue-500 hover:text-blue-400 transition-colors py-1 rounded-lg active:opacity-70 flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
           >
-            <ChevronLeft className="w-7 h-7 -ml-2" strokeWidth={2.5} />
+            <ChevronLeft aria-hidden="true" className="w-7 h-7 -ml-2" strokeWidth={2.5} />
             <span className="text-[17px] font-medium tracking-tight">Home</span>
           </button>
 
           {/* iOS Smart AI Search */}
           <div className="flex-1 max-w-[200px] relative">
-            <Search className="w-4 h-4 text-white/40 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search aria-hidden="true" className="w-4 h-4 text-white/40 absolute left-3 top-1/2 -translate-y-1/2" />
             <input 
+              aria-label="Search photos"
               type="text"
               placeholder="Dog, Beach, Coffee..."
               value={searchQuery}
@@ -184,10 +186,11 @@ export function PhotosApp({ onClose }: PhotosAppProps) {
             />
             {searchQuery && (
               <button 
+                aria-label="Clear search"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 bg-white/20 hover:bg-white/30 rounded-full transition-colors"
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 bg-white/20 hover:bg-white/30 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
                >
-                 <X className="w-3 h-3 text-white" />
+                 <X aria-hidden="true" className="w-3 h-3 text-white" />
                </button>
             )}
           </div>
@@ -196,16 +199,17 @@ export function PhotosApp({ onClose }: PhotosAppProps) {
         {/* Right Side: Account & Upload Actions */}
         <div className="flex items-center space-x-3 pointer-events-auto ml-2 flex-shrink-0">
           {user && (
-            <label className="bg-zinc-800/80 p-2.5 rounded-full cursor-pointer hover:bg-zinc-700/80 transition-colors backdrop-blur-xl active:scale-95 text-blue-400 shadow-sm">
-              <Plus className="w-5 h-5" strokeWidth={2.5}/>
-              <input type="file" accept="image/*,video/*" multiple className="hidden" ref={fileInputRef} onChange={handleFileUpload} />
+            <label aria-label="Upload media" className="bg-zinc-800/80 p-2.5 rounded-full cursor-pointer hover:bg-zinc-700/80 transition-colors backdrop-blur-xl active:scale-95 text-blue-400 shadow-sm focus-within:ring-2 focus-within:ring-blue-500/50 focus-within:outline-none">
+              <Plus aria-hidden="true" className="w-5 h-5" strokeWidth={2.5}/>
+              <input type="file" accept="image/*,video/*" multiple className="sr-only" ref={fileInputRef} onChange={handleFileUpload} />
             </label>
           )}
           <button 
+            aria-label="More options"
             onClick={() => setShowOptionsModal(true)}
-            className="bg-zinc-800/80 p-2.5 rounded-full cursor-pointer hover:bg-zinc-700/80 transition-colors backdrop-blur-xl active:scale-95 text-zinc-300 shadow-sm"
+            className="bg-zinc-800/80 p-2.5 rounded-full cursor-pointer hover:bg-zinc-700/80 transition-colors backdrop-blur-xl active:scale-95 text-zinc-300 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400"
           >
-            <MoreHorizontal className="w-5 h-5" />
+            <MoreHorizontal aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
       </div>
