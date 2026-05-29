@@ -196,16 +196,20 @@ export function PhotosApp({ onClose }: PhotosAppProps) {
         {/* Right Side: Account & Upload Actions */}
         <div className="flex items-center space-x-3 pointer-events-auto ml-2 flex-shrink-0">
           {user && (
-            <label className="bg-zinc-800/80 p-2.5 rounded-full cursor-pointer hover:bg-zinc-700/80 transition-colors backdrop-blur-xl active:scale-95 text-blue-400 shadow-sm">
-              <Plus className="w-5 h-5" strokeWidth={2.5}/>
-              <input type="file" accept="image/*,video/*" multiple className="hidden" ref={fileInputRef} onChange={handleFileUpload} />
+            <label
+              aria-label="Upload media"
+              className="bg-zinc-800/80 p-2.5 rounded-full cursor-pointer hover:bg-zinc-700/80 transition-colors backdrop-blur-xl active:scale-95 text-blue-400 shadow-sm focus-within:outline-none focus-within:ring-2 focus-within:ring-blue-500/50"
+            >
+              <Plus className="w-5 h-5" strokeWidth={2.5} aria-hidden="true" />
+              <input type="file" accept="image/*,video/*" multiple className="sr-only" ref={fileInputRef} onChange={handleFileUpload} />
             </label>
           )}
           <button 
+            aria-label="Options"
             onClick={() => setShowOptionsModal(true)}
-            className="bg-zinc-800/80 p-2.5 rounded-full cursor-pointer hover:bg-zinc-700/80 transition-colors backdrop-blur-xl active:scale-95 text-zinc-300 shadow-sm"
+            className="bg-zinc-800/80 p-2.5 rounded-full cursor-pointer hover:bg-zinc-700/80 transition-colors backdrop-blur-xl active:scale-95 text-zinc-300 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400"
           >
-            <MoreHorizontal className="w-5 h-5" />
+            <MoreHorizontal className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
       </div>
