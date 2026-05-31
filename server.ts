@@ -155,44 +155,68 @@ async function startServer() {
         await client.query('BEGIN');
 
         if (hasEvents) {
-          const insertQuery = `
-            INSERT INTO telemetry_events (
-              event_id, session_id, user_id, device_platform, app_module, event_name, event_params_json, created_at
-            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-            ON CONFLICT (event_id) DO NOTHING
-          `;
-          for (const ev of events) {
-            const params = [
-              ev.stream_id || ev.event_id,
-              ev.session_id,
-              ev.user_id || 'anonymous',
-              ev.device_platform,
-              ev.app_module,
-              ev.stream_type || ev.event_name,
-              JSON.stringify(ev.payload || ev.metadata || {}),
-              new Date(ev.utc_timestamp)
-            ];
+          const columnsPerItem = 8;
+          const chunkSize = Math.floor(65535 / columnsPerItem);
+          for (let i = 0; i < events.length; i += chunkSize) {
+            const chunk = events.slice(i, i + chunkSize);
+            const valueStrings = [];
+            const params = [];
+
+            chunk.forEach((ev, index) => {
+              const offset = index * columnsPerItem;
+              valueStrings.push(`($${offset + 1}, $${offset + 2}, $${offset + 3}, $${offset + 4}, $${offset + 5}, $${offset + 6}, $${offset + 7}, $${offset + 8})`);
+
+              params.push(
+                ev.stream_id || ev.event_id,
+                ev.session_id,
+                ev.user_id || 'anonymous',
+                ev.device_platform,
+                ev.app_module,
+                ev.stream_type || ev.event_name,
+                JSON.stringify(ev.payload || ev.metadata || {}),
+                new Date(ev.utc_timestamp)
+              );
+            });
+
+            const insertQuery = `
+              INSERT INTO telemetry_events (
+                event_id, session_id, user_id, device_platform, app_module, event_name, event_params_json, created_at
+              ) VALUES ${valueStrings.join(', ')}
+              ON CONFLICT (event_id) DO NOTHING
+            `;
             await client.query(insertQuery, params);
           }
         }
 
         if (hasMetrics) {
-          const metricQuery = `
-            INSERT INTO metric_reports (
-              report_id, os_version, app_version, diagnostic_type, payload_data, start_date
-            ) VALUES ($1, $2, $3, $4, $5, $6)
-            ON CONFLICT (report_id) DO NOTHING
-          `;
-          for (const mx of metrics) {
-             const mxParams = [
-               mx.report_id, 
-               mx.os_version, 
-               mx.app_version, 
-               mx.diagnostic_type, 
-               JSON.stringify(mx.payload_data), 
-               new Date(mx.start_date)
-             ];
-             await client.query(metricQuery, mxParams);
+          const columnsPerItem = 6;
+          const chunkSize = Math.floor(65535 / columnsPerItem);
+          for (let i = 0; i < metrics.length; i += chunkSize) {
+            const chunk = metrics.slice(i, i + chunkSize);
+            const valueStrings = [];
+            const params = [];
+
+            chunk.forEach((mx, index) => {
+              const offset = index * columnsPerItem;
+              valueStrings.push(`($${offset + 1}, $${offset + 2}, $${offset + 3}, $${offset + 4}, $${offset + 5}, $${offset + 6})`);
+
+              params.push(
+                mx.report_id,
+                mx.os_version,
+                mx.app_version,
+                mx.diagnostic_type,
+                JSON.stringify(mx.payload_data),
+                new Date(mx.start_date)
+              );
+            });
+
+            const metricQuery = `
+              INSERT INTO metric_reports (
+                report_id, os_version, app_version, diagnostic_type, payload_data, start_date
+              ) VALUES ${valueStrings.join(', ')}
+              ON CONFLICT (report_id) DO NOTHING
+            `;
+            await client.query(metricQuery, params);
           }
         }
 
