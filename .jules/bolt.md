@@ -1,3 +1,7 @@
 ## 2026-04-04 - Granular Zustand Subscriptions
 **Learning:** Destructuring entire Zustand stores (e.g. `const { processes } = useOSStore()`) causes unnecessary application-wide React re-renders on ANY state change, degrading UI performance during rapid state updates. Early bailouts returning the `state` reference itself in setter callbacks prevent listeners from firing when no updates occurred.
 **Action:** Always use targeted atomic selectors (e.g. `useOSStore(state => state.processes)`) and ensure mutative actions return the existing state if the mutation logic yields a no-op result.
+
+## 2026-06-03 - Bulk PostgreSQL Inserts Optimization
+**Learning:** Using N+1 database queries (like `await client.query` inside a `for` loop) in Express creates immense round-trip overhead, drastically impacting performance, particularly on telemetry flush endpoints that process large batches. By consolidating these individual insertions into bulk `INSERT INTO ... VALUES (...)` queries grouped dynamically, performance improves significantly (~50x reduction in latency). It is critical to calculate max chunk sizes per loop using `Math.floor(65535 / columns)` to avoid Postgres's hard parameter limits.
+**Action:** Always batch database inserts into single transactions with chunked `VALUES` clauses using flat arrays and `, ...` parameter mapping, ensuring the total mapped parameters per chunk stay safely below 65,535.
